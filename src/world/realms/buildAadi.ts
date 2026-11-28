@@ -293,12 +293,66 @@ export function buildAadiRealm(): AadiRealmHandle {
     new THREE.Vector2(0.0, 1.55),
   ];
   const brazierGeom = track(new THREE.LatheGeometry(brazierPts, 16));
-  const flameGeom = track(new THREE.ConeGeometry(0.36, 1.05, 12));
+  // Crossed-plane medium-quality GLSL flame geometry (zero lag, natural flickering silhouette)
+  const flamePlaneA = new THREE.PlaneGeometry(1.15, 1.65, 1, 1);
+  const flamePlaneB = new THREE.PlaneGeometry(1.15, 1.65, 1, 1);
+  flamePlaneB.rotateY(Math.PI / 2);
+  const flameGeom = track(new THREE.BufferGeometry());
+  const posA = flamePlaneA.attributes.position.array as Float32Array;
+  const posB = flamePlaneB.attributes.position.array as Float32Array;
+  const uvA = flamePlaneA.attributes.uv.array as Float32Array;
+  const uvB = flamePlaneB.attributes.uv.array as Float32Array;
+  const idxA = Array.from(flamePlaneA.index!.array);
+  const idxB = Array.from(flamePlaneB.index!.array).map((v) => v + 4);
+  flameGeom.setAttribute('position', new THREE.Float32BufferAttribute([...posA, ...posB], 3));
+  flameGeom.setAttribute('uv', new THREE.Float32BufferAttribute([...uvA, ...uvB], 2));
+  flameGeom.setIndex([...idxA, ...idxB]);
+  flamePlaneA.dispose();
+  flamePlaneB.dispose();
+
   const flameMat = track(
-    new THREE.MeshBasicMaterial({
-      color: '#ff9436',
+    new THREE.ShaderMaterial({
+      uniforms: {
+        uTime: { value: 0 },
+      },
+      vertexShader: `
+        uniform float uTime;
+        varying vec2 vUv;
+        void main() {
+          vUv = uv;
+          vec3 p = position;
+          float sway = sin(uTime * 5.2 + uv.y * 4.5) * 0.08 * uv.y;
+          p.x += sway;
+          p.z += cos(uTime * 4.1 + uv.y * 3.8) * 0.06 * uv.y;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+        }
+      `,
+      fragmentShader: `
+        uniform float uTime;
+        varying vec2 vUv;
+        void main() {
+          float x = (vUv.x - 0.5) * 2.0;
+          float y = vUv.y;
+          // Teardrop flame envelope with upward tongue ripple
+          float ripple = sin(y * 9.0 - uTime * 8.5) * 0.12 + sin(y * 15.0 - uTime * 13.0) * 0.06;
+          float width = mix(0.68, 0.04, pow(y, 0.72));
+          float dist = abs(x - ripple * y) / max(0.05, width);
+          float shape = smoothstep(1.0, 0.18, dist) * smoothstep(0.0, 0.12, y) * smoothstep(1.0, 0.55, y);
+          if (shape < 0.02) discard;
+
+          // Hot white-gold core -> amber -> vermilion tip
+          float core = smoothstep(0.65, 0.0, dist) * (1.0 - y * 0.85);
+          vec3 tipCol = vec3(0.88, 0.24, 0.06);
+          vec3 midCol = vec3(1.0, 0.58, 0.12);
+          vec3 coreCol = vec3(1.0, 0.94, 0.72);
+          vec3 col = mix(tipCol, midCol, smoothstep(0.0, 0.45, shape));
+          col = mix(col, coreCol, core);
+          gl_FragColor = vec4(col * 1.45, shape * 0.92);
+        }
+      `,
       transparent: true,
-      opacity: 0.92,
+      depthWrite: false,
+      side: THREE.DoubleSide,
     })
   );
 
@@ -317,21 +371,22 @@ export function buildAadiRealm(): AadiRealmHandle {
     group.add(brazier);
 
     const emberCore = new THREE.Mesh(
-      track(new THREE.SphereGeometry(0.36, 12, 10)),
-      track(new THREE.MeshBasicMaterial({ color: '#ffae42' }))
+      track(new THREE.SphereGeometry(0.38, 12, 8)),
+      track(new THREE.MeshBasicMaterial({ color: '#ff6e1a' }))
     );
-    emberCore.position.set(bx, by + 1.65, bz);
+    emberCore.scale.set(1, 0.45, 1);
+    emberCore.position.set(bx, by + 1.56, bz);
     group.add(emberCore);
 
     const flame = new THREE.Mesh(flameGeom, flameMat);
-    flame.position.set(bx, by + 2.1, bz);
+    flame.position.set(bx, by + 2.28, bz);
     group.add(flame);
 
     const pLight = new THREE.PointLight('#ff8428', 18, 22, 1.7);
     pLight.position.set(bx, by + 2.4, bz);
     group.add(pLight);
 
-    fireLights.push({ light: pLight, flame, phase: idx * 1.6, baseY: by + 2.1 });
+    fireLights.push({ light: pLight, flame, phase: idx * 1.6, baseY: by + 2.28 });
   });
 
   // 4. Courtyard Stone Paving Slab (z: -60 to -8, x: -13 to +19, y = 1.6)
@@ -514,6 +569,7 @@ export function buildAadiRealm(): AadiRealmHandle {
   group.add(promenade);
 
   const update = (elapsed: number): void => {
+    flameMat.uniforms.uTime.value = elapsed;
     bells.forEach((b, i) => {
       b.rotation.z = Math.sin(elapsed * 1.45 + i * 1.2) * 0.045;
     });
