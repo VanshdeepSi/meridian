@@ -54,10 +54,10 @@ interface PrototypeSpec {
   baseScale: number;
 }
 
-// Semi-detailed prototypes (levels: 2, balanced leafCount) for smooth 60fps on every device
+// Balanced medium-detail prototypes (levels: 3, crossed Double billboards, moderate leafCount)
 const TREE_SPECS: PrototypeSpec[] = [
-  { preset: 'Oak Medium', tintHex: '#4F743C', leafCount: 64, levels: 2, baseScale: 0.25 },
-  { preset: 'Ash Medium', tintHex: '#5F8448', leafCount: 60, levels: 2, baseScale: 0.24 },
+  { preset: 'Oak Medium', tintHex: '#52783E', leafCount: 16, levels: 3, baseScale: 0.25 },
+  { preset: 'Ash Medium', tintHex: '#638A4B', leafCount: 16, levels: 3, baseScale: 0.24 },
 ];
 
 export class VegetationSystem {
@@ -80,8 +80,9 @@ export class VegetationSystem {
       tree.loadPreset(spec.preset);
       tree.options.branch.levels = spec.levels;
       tree.options.leaves.count = spec.leafCount;
-      tree.options.leaves.size = (tree.options.leaves.size || 2.5) * 1.45;
-      tree.options.leaves.alphaTest = 0.45;
+      tree.options.leaves.billboard = 'Double';
+      tree.options.leaves.size = 3.4;
+      tree.options.leaves.alphaTest = 0.38;
       tree.options.leaves.tint = new THREE.Color(spec.tintHex).getHex();
       tree.generate();
 
@@ -120,14 +121,14 @@ export class VegetationSystem {
     });
 
     // Curated lightweight placement:
-    // 2 trees on left & 2 trees on right of AADI landing vista + a few framing VIRASAT
+    // 2 starting trees framing the landing vista (1 left, 1 right) + 2 deeper in AADI + VIRASAT framing
     const placements: Array<{ x: number; z: number; proto: number; scaleMul: number }> = [
-      // AADI Left Bank (2 trees)
-      { x: -25, z: 6, proto: 0, scaleMul: 1.05 },
-      { x: -27, z: -26, proto: 1, scaleMul: 0.95 },
-      // AADI Right Bank (2 trees)
-      { x: 26, z: 4, proto: 1, scaleMul: 1.05 },
-      { x: 28, z: -30, proto: 0, scaleMul: 0.98 },
+      // Starting Landing Vista (1 left, 1 right — clearly visible in opening frame)
+      { x: -16.5, z: -4, proto: 0, scaleMul: 1.05 },
+      { x: 17.5, z: -6, proto: 1, scaleMul: 1.05 },
+      // Deeper AADI Valley Banks
+      { x: -25, z: -32, proto: 1, scaleMul: 0.96 },
+      { x: 26, z: -34, proto: 0, scaleMul: 0.98 },
       // VIRASAT Framing (6 trees)
       { x: -52, z: -96, proto: 0, scaleMul: 1.1 },
       { x: -50, z: -136, proto: 1, scaleMul: 1.0 },
