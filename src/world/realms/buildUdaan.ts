@@ -508,9 +508,10 @@ export function buildUdaanRealm(): UdaanRealmHandle {
     })
   );
 
-  // Build LED perimeter boards along pitch sidelines, north goal end, and south wings (tunnel gap preserved!)
+  // Build LED perimeter boards along pitch sidelines, north goal end, south wings, and west gate gap!
   const ledSides: Array<{ w: number; x: number; z: number; ry: number }> = [
-    { w: 58, x: -21.2, z: centerZ, ry: Math.PI / 2 },
+    { w: 23, x: -21.2, z: centerZ - 17.5, ry: Math.PI / 2 },
+    { w: 23, x: -21.2, z: centerZ + 17.5, ry: Math.PI / 2 },
     { w: 58, x: 21.2, z: centerZ, ry: -Math.PI / 2 },
     { w: 42.4, x: 0, z: centerZ - 29.0, ry: 0 },
     { w: 16.5, x: -12.9, z: centerZ + 29.0, ry: Math.PI },
@@ -522,6 +523,47 @@ export function buildUdaanRealm(): UdaanRealmHandle {
     board.rotation.y = s.ry;
     group.add(board);
   }
+
+  // 3B. Left Stadium Gate / West Football Concourse Tunnel (x = -27 to -48, z = centerZ)
+  const westGateGroup = new THREE.Group();
+  westGateGroup.position.set(-37.5, pitchY, centerZ);
+  group.add(westGateGroup);
+
+  const wgFloor = new THREE.Mesh(track(new THREE.BoxGeometry(22, 0.24, 9.2)), darkSteelMat);
+  wgFloor.position.y = 0.08;
+  wgFloor.receiveShadow = true;
+  westGateGroup.add(wgFloor);
+
+  for (const sz of [-4.6, 4.6]) {
+    const wgWall = new THREE.Mesh(track(new THREE.BoxGeometry(22, 5.8, 0.8)), concreteMat);
+    wgWall.position.set(0, 2.9, sz);
+    wgWall.castShadow = true;
+    wgWall.receiveShadow = true;
+    westGateGroup.add(wgWall);
+  }
+  const wgRoof = new THREE.Mesh(track(new THREE.BoxGeometry(22, 0.8, 10.0)), concreteMat);
+  wgRoof.position.set(0, 6.0, 0);
+  wgRoof.castShadow = true;
+  westGateGroup.add(wgRoof);
+
+  for (let i = 0; i < 6; i++) {
+    const rx = -9.5 + i * 3.8;
+    const topRib = new THREE.Mesh(
+      track(new THREE.BoxGeometry(0.24, 0.16, 7.6)),
+      i % 2 === 0 ? cyanStripMat : stripMat
+    );
+    topRib.position.set(rx, 5.52, 0);
+    westGateGroup.add(topRib);
+
+    for (const sz of [-4.12, 4.12]) {
+      const sideRib = new THREE.Mesh(track(new THREE.BoxGeometry(0.2, 4.4, 0.12)), cyanStripMat);
+      sideRib.position.set(rx, 2.8, sz);
+      westGateGroup.add(sideRib);
+    }
+  }
+  const westPortalGlow = new THREE.Mesh(track(new THREE.BoxGeometry(0.4, 0.3, 9.6)), cyanStripMat);
+  westPortalGlow.position.set(-10.8, 5.75, 0);
+  westGateGroup.add(westPortalGlow);
 
   // 4. Multi-Tiered Sweeping Stadium Seating Bowl + Cantilevered White-Steel Roof Trusses
   const wedgeGeom = track(new THREE.BoxGeometry(5.6, 1.4, 3.6));
@@ -535,9 +577,10 @@ export function buildUdaanRealm(): UdaanRealmHandle {
     const px = Math.cos(ang) * rxBase;
     const pz = centerZ + Math.sin(ang) * rzBase;
 
-    // Leave clean opening at South Players' Tunnel exit
+    // Leave clean opening at South Players' Tunnel exit AND West Football Gate
     const isTunnelMouth = pz > centerZ + 28 && Math.abs(px) < 5.6;
-    if (isTunnelMouth) continue;
+    const isWestGate = px < -20 && Math.abs(pz - centerZ) < 6.4;
+    if (isTunnelMouth || isWestGate) continue;
 
     const dirX = Math.cos(ang);
     const dirZ = Math.sin(ang);

@@ -61,10 +61,10 @@ interface PrototypeSpec {
 }
 
 const TREE_SPECS: PrototypeSpec[] = [
-  { preset: 'Oak Medium', tintHex: '#4D6B3C', leafCount: 48, levels: 2, baseScale: 0.24 },
-  { preset: 'Ash Medium', tintHex: '#5E7B48', leafCount: 46, levels: 2, baseScale: 0.23 },
-  { preset: 'Pine Medium', tintHex: '#2C4634', leafCount: 52, levels: 3, baseScale: 0.25 },
-  { preset: 'Bush 2', tintHex: '#3B5830', leafCount: 42, levels: 2, baseScale: 0.14 },
+  { preset: 'Oak Medium', tintHex: '#52783E', leafCount: 135, levels: 3, baseScale: 0.25 },
+  { preset: 'Ash Medium', tintHex: '#63884B', leafCount: 125, levels: 3, baseScale: 0.24 },
+  { preset: 'Pine Medium', tintHex: '#2E4F37', leafCount: 120, levels: 3, baseScale: 0.26 },
+  { preset: 'Bush 2', tintHex: '#416432', leafCount: 105, levels: 3, baseScale: 0.15 },
 ];
 
 export class VegetationSystem {
@@ -77,7 +77,7 @@ export class VegetationSystem {
     this.group.name = 'BotanicalVegetationAndDetails';
     const rand = mulberry32(202744);
     const isDesktop = typeof window === 'undefined' || window.innerWidth >= 1024;
-    const targetTrees = isDesktop ? 32 : 20;
+    const targetTrees = isDesktop ? 42 : 26;
 
     // 1. Build 4 Botanical Prototypes once using @dgreenheck/ez-tree and render via InstancedMesh (8 draw calls total)
     const fallbackBark = createFallbackBarkTexture();
@@ -89,6 +89,7 @@ export class VegetationSystem {
       tree.loadPreset(spec.preset);
       tree.options.branch.levels = spec.levels;
       tree.options.leaves.count = spec.leafCount;
+      tree.options.leaves.size = (tree.options.leaves.size || 2.5) * 1.32;
       tree.options.leaves.alphaTest = 0.45;
       tree.options.leaves.tint = new THREE.Color(spec.tintHex).getHex();
       tree.generate();
