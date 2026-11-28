@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { GOODIES_CATALOG, TORCHBEARERS } from '../../data/urjaData';
+import { GOODIES_CATALOG } from '../../data/urjaData';
 import { useUrja } from '../../context/UrjaStore';
 
 type VijayTab = 'predict' | 'checkin' | 'points' | 'goodies' | 'app';
@@ -142,43 +142,19 @@ export const VijayChapter: React.FC<VijayChapterProps> = ({ requestedTab }) => {
         </span>
       </div>
 
-      <div className="space-y-7 p-6 sm:p-7">
+      <div className="space-y-5 p-5 sm:p-6">
         {/* Editorial Intro */}
-        <header className="space-y-2.5 border-b border-[#E2C074]/20 pb-5">
-          <p className="font-mono-tabular text-[10px] tracking-[0.2em] text-[#E2C074]">
-            CHAPTER IV · STARLIT SKY-ARENA &amp; CHAMPIONS VAULT
-          </p>
-          <h2 className="font-clash text-2xl font-bold leading-tight tracking-wide text-[#F1F5F9] sm:text-[28px]">
-            Predict, Verify, and Claim the Crest.
+        <header className="space-y-1.5">
+          <h2 className="font-clash text-2xl font-bold leading-snug tracking-wide text-[#F1F5F9]">
+            Predict, Verify &amp; Claim the Crest.
           </h2>
           <p className="font-satoshi text-[13px] leading-relaxed text-slate-300">
-            Lock pre-match forecasts, verify venue attendance with GPS and matchday photography, climb the inter-college leaderboard, and redeem official URJA &apos;27 gear.
+            Lock match forecasts, check in at venues, climb the leaderboard, and redeem URJA &apos;27 gear.
           </p>
         </header>
 
-        {/* Next-Gen Torchbearers Strip */}
-        <section className="space-y-2.5">
-          <div className="font-mono-tabular text-[9px] tracking-[0.2em] text-[#E2C074]">
-            NEXT-GEN TORCHBEARERS
-          </div>
-          <div className="editorial-scroll flex gap-2 overflow-x-auto pb-1.5">
-            {TORCHBEARERS.map((tb) => (
-              <div
-                key={tb.id}
-                className="min-w-[165px] shrink-0 rounded-[2px] border border-[#E2C074]/20 bg-white/[0.03] p-2.5"
-              >
-                <div className="font-mono-tabular text-[9px] text-[#E2C074]">{tb.stat}</div>
-                <div className="font-satoshi mt-0.5 text-xs font-semibold text-white">
-                  {tb.name}
-                </div>
-                <div className="font-satoshi text-[10px] text-slate-400">{tb.discipline}</div>
-              </div>
-            ))}
-          </div>
-        </section>
-
         {/* Main 5-Tab VIJAY Navigation */}
-        <section id="section-vijay-points" className="space-y-4 border-t border-[#E2C074]/20 pt-5">
+        <section id="section-vijay-points" className="space-y-4 border-t border-[#E2C074]/20 pt-4">
           <div className="grid grid-cols-5 gap-1 border-b border-white/10 pb-3">
             {[
               { id: 'predict', label: 'PREDICT' },

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { Tree } from '@dgreenheck/ez-tree';
 import { createSandstonePBR } from './pbrTextures';
-import { getPromenadeX, getRiverCenterX, getTerrainHeight, isBuildableGrass } from './terrain';
+import { getPromenadeX, getRiverCenterX, getTerrainHeight } from './terrain';
 
 function mulberry32(seed: number): () => number {
   let t = seed >>> 0;
@@ -41,12 +41,6 @@ function createFallbackLeafTexture(): THREE.CanvasTexture {
   ctx.beginPath();
   ctx.ellipse(128, 128, 62, 108, 0, 0, Math.PI * 2);
   ctx.fill();
-  ctx.strokeStyle = 'rgba(220,235,210,0.6)';
-  ctx.lineWidth = 4;
-  ctx.beginPath();
-  ctx.moveTo(128, 226);
-  ctx.lineTo(128, 30);
-  ctx.stroke();
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
@@ -60,11 +54,10 @@ interface PrototypeSpec {
   baseScale: number;
 }
 
+// Semi-detailed prototypes (levels: 2, balanced leafCount) for smooth 60fps on every device
 const TREE_SPECS: PrototypeSpec[] = [
-  { preset: 'Oak Medium', tintHex: '#52783E', leafCount: 135, levels: 3, baseScale: 0.25 },
-  { preset: 'Ash Medium', tintHex: '#63884B', leafCount: 125, levels: 3, baseScale: 0.24 },
-  { preset: 'Pine Medium', tintHex: '#2E4F37', leafCount: 120, levels: 3, baseScale: 0.26 },
-  { preset: 'Bush 2', tintHex: '#416432', leafCount: 105, levels: 3, baseScale: 0.15 },
+  { preset: 'Oak Medium', tintHex: '#4F743C', leafCount: 64, levels: 2, baseScale: 0.25 },
+  { preset: 'Ash Medium', tintHex: '#5F8448', leafCount: 60, levels: 2, baseScale: 0.24 },
 ];
 
 export class VegetationSystem {
@@ -76,10 +69,8 @@ export class VegetationSystem {
   constructor() {
     this.group.name = 'BotanicalVegetationAndDetails';
     const rand = mulberry32(202744);
-    const isDesktop = typeof window === 'undefined' || window.innerWidth >= 1024;
-    const targetTrees = isDesktop ? 42 : 26;
 
-    // 1. Build 4 Botanical Prototypes once using @dgreenheck/ez-tree and render via InstancedMesh (8 draw calls total)
+    // 1. Build 2 semi-detailed botanical prototypes via @dgreenheck/ez-tree (4 draw calls total)
     const fallbackBark = createFallbackBarkTexture();
     const fallbackLeaf = createFallbackLeafTexture();
     this.disposables.push(fallbackBark, fallbackLeaf);
@@ -89,7 +80,7 @@ export class VegetationSystem {
       tree.loadPreset(spec.preset);
       tree.options.branch.levels = spec.levels;
       tree.options.leaves.count = spec.leafCount;
-      tree.options.leaves.size = (tree.options.leaves.size || 2.5) * 1.32;
+      tree.options.leaves.size = (tree.options.leaves.size || 2.5) * 1.45;
       tree.options.leaves.alphaTest = 0.45;
       tree.options.leaves.tint = new THREE.Color(spec.tintHex).getHex();
       tree.generate();
@@ -128,49 +119,43 @@ export class VegetationSystem {
       };
     });
 
+    // Curated lightweight placement:
+    // 2 trees on left & 2 trees on right of AADI landing vista + a few framing VIRASAT
+    const placements: Array<{ x: number; z: number; proto: number; scaleMul: number }> = [
+      // AADI Left Bank (2 trees)
+      { x: -25, z: 6, proto: 0, scaleMul: 1.05 },
+      { x: -27, z: -26, proto: 1, scaleMul: 0.95 },
+      // AADI Right Bank (2 trees)
+      { x: 26, z: 4, proto: 1, scaleMul: 1.05 },
+      { x: 28, z: -30, proto: 0, scaleMul: 0.98 },
+      // VIRASAT Framing (6 trees)
+      { x: -52, z: -96, proto: 0, scaleMul: 1.1 },
+      { x: -50, z: -136, proto: 1, scaleMul: 1.0 },
+      { x: 56, z: -98, proto: 1, scaleMul: 1.08 },
+      { x: 58, z: -138, proto: 0, scaleMul: 1.02 },
+      { x: -34, z: -172, proto: 0, scaleMul: 0.95 },
+      { x: 34, z: -172, proto: 1, scaleMul: 0.95 },
+    ];
+
     const dummy = new THREE.Object3D();
-    let placedTrees = 0;
-    let attempts = 0;
-
-    while (placedTrees < targetTrees && attempts < 2000) {
-      attempts++;
-      const z = -265 + rand() * 298;
-      const side = rand() > 0.5 ? 1 : -1;
-      const x = side * (17 + rand() * 72);
-
-      if (!isBuildableGrass(x, z)) continue;
-      if (Math.abs(x) < 18 && z > -172) continue;
-
-      const y = getTerrainHeight(x, z);
-      let protoIdx = 0;
-      if (y > 8.5) {
-        protoIdx = 2; // Pine Medium on ridges
-      } else if (rand() < 0.25) {
-        protoIdx = 3; // Bush 2
-      } else {
-        protoIdx = rand() < 0.52 ? 0 : 1; // Oak Medium or Ash Medium
-      }
-
-      const proto = prototypes[protoIdx];
-      const scale = proto.spec.baseScale * (0.82 + rand() * 0.55);
-      dummy.position.set(x, y - 0.35, z);
-      dummy.rotation.set((rand() - 0.5) * 0.05, rand() * Math.PI * 2, (rand() - 0.5) * 0.05);
-      dummy.scale.setScalar(scale);
+    for (const p of placements) {
+      const y = getTerrainHeight(p.x, p.z);
+      const proto = prototypes[p.proto];
+      dummy.position.set(p.x, y - 0.35, p.z);
+      dummy.rotation.set(0, rand() * Math.PI * 2, 0);
+      dummy.scale.setScalar(proto.spec.baseScale * p.scaleMul);
       dummy.updateMatrix();
       proto.matrices.push(dummy.matrix.clone());
-      placedTrees++;
     }
 
-    for (let p = 0; p < prototypes.length; p++) {
-      const proto = prototypes[p];
+    for (const proto of prototypes) {
       if (proto.matrices.length === 0) continue;
-
       const branchesInst = new THREE.InstancedMesh(
         proto.branchGeom,
         proto.branchMat,
         proto.matrices.length
       );
-      branchesInst.castShadow = p !== 3; // Bushes skip shadow casting for extra FPS
+      branchesInst.castShadow = true;
       branchesInst.receiveShadow = true;
 
       const leavesInst = new THREE.InstancedMesh(
@@ -190,17 +175,14 @@ export class VegetationSystem {
       this.group.add(branchesInst, leavesInst);
     }
 
-    // 2. Natural Stratified Boulders & Rock Outcrops (InstancedMesh)
+    // 2. Lightweight Stratified Boulders along river shorelines
     const boulderGeom = new THREE.IcosahedronGeometry(1, 1);
     const posAttr = boulderGeom.attributes.position;
     for (let i = 0; i < posAttr.count; i++) {
       const vx = posAttr.getX(i);
       const vy = posAttr.getY(i);
       const vz = posAttr.getZ(i);
-      const n =
-        1 +
-        0.18 * Math.sin(vx * 3.2 + vy * 2.1) +
-        0.12 * Math.cos(vz * 4.1 - vx * 1.7);
+      const n = 1 + 0.16 * Math.sin(vx * 3.2 + vy * 2.1);
       posAttr.setXYZ(i, vx * n, vy * n * 0.72, vz * n);
     }
     boulderGeom.computeVertexNormals();
@@ -211,7 +193,7 @@ export class VegetationSystem {
     const boulderMat = new THREE.MeshStandardMaterial({
       map: rockTex.map,
       bumpMap: rockTex.bumpMap,
-      bumpScale: 0.09,
+      bumpScale: 0.08,
       roughnessMap: rockTex.roughnessMap,
       roughness: 0.88,
       metalness: 0.04,
@@ -219,23 +201,23 @@ export class VegetationSystem {
     });
     this.disposables.push(boulderMat);
 
-    const maxBoulders = 44;
+    const maxBoulders = 24;
     const boulders = new THREE.InstancedMesh(boulderGeom, boulderMat, maxBoulders);
-    boulders.castShadow = true;
+    boulders.castShadow = false;
     boulders.receiveShadow = true;
 
     let bCount = 0;
     for (let i = 0; i < maxBoulders; i++) {
-      const z = -160 + rand() * 190;
+      const z = -155 + rand() * 180;
       const rcx = getRiverCenterX(z);
       const side = rand() > 0.5 ? 1 : -1;
-      const x = rcx + side * (7.5 + rand() * 16);
+      const x = rcx + side * (8.0 + rand() * 14);
       const y = getTerrainHeight(x, z);
       if (y < 0.05) continue;
 
       dummy.position.set(x, y - 0.28, z);
-      dummy.rotation.set(rand() * 0.6, rand() * Math.PI * 2, rand() * 0.6);
-      dummy.scale.set(0.65 + rand() * 1.65, 0.55 + rand() * 1.1, 0.65 + rand() * 1.5);
+      dummy.rotation.set(rand() * 0.5, rand() * Math.PI * 2, rand() * 0.5);
+      dummy.scale.set(0.7 + rand() * 1.4, 0.55 + rand() * 0.9, 0.7 + rand() * 1.3);
       dummy.updateMatrix();
       boulders.setMatrixAt(bCount, dummy.matrix);
       bCount++;
@@ -255,10 +237,10 @@ export class VegetationSystem {
     });
     this.disposables.push(postGeom, capGeom, lensGeom, postMat);
 
-    for (let z = -14; z >= -156; z -= 14) {
+    for (let z = -14; z >= -156; z -= 16) {
       if (z < -76 && z > -96) continue;
       const px = getPromenadeX(z);
-      const side = z % 28 === 0 ? 1 : -1;
+      const side = z % 32 === 0 ? 1 : -1;
       const bx = px + side * 2.55;
       const by = getTerrainHeight(bx, z);
 

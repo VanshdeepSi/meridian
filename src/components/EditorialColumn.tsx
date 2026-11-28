@@ -30,7 +30,7 @@ export const EditorialColumn: React.FC<EditorialColumnProps> = ({
       {/* Mobile 42vh Top Window Architectural Seam + [ FULL 3D ] Toggle */}
       <div className="sticky top-[42vh] z-30 flex items-center justify-between border-t border-b border-white/15 bg-[#070B14]/90 px-4 py-2 backdrop-blur-md lg:hidden">
         <span className="font-mono-tabular text-[9px] tracking-[0.2em] text-[#E2C074]">
-          THE LIVING VALLEY · MONOGRAPH
+          THE LIVING VALLEY
         </span>
         <button
           type="button"
@@ -43,26 +43,26 @@ export const EditorialColumn: React.FC<EditorialColumnProps> = ({
       </div>
 
       {/* Right 40% Desktop Editorial Column / Full-Width Mobile Story Column */}
-      <div className="w-full px-3 py-8 sm:px-6 lg:ml-auto lg:mr-6 lg:w-[40%] lg:min-w-[390px] lg:max-w-[530px] lg:px-0 lg:py-14 xl:mr-10">
+      <div className="w-full px-3 py-8 sm:px-6 lg:ml-auto lg:mr-6 lg:w-[38%] lg:min-w-[380px] lg:max-w-[500px] lg:px-0 lg:py-12 xl:mr-10">
         <AadiChapter />
 
-        {/* 26vh Scenic Vista Breathing Gap (River Bridge & Valley) */}
-        <div className="h-[26vh] w-full pointer-events-none" />
+        {/* Scenic Vista Breathing Gap (River Bridge & Valley) */}
+        <div className="h-[22vh] w-full pointer-events-none" />
 
         <VirasatChapter />
 
-        {/* 26vh Scenic Vista Breathing Gap (Players' Tunnel Fly-Through) */}
-        <div className="h-[26vh] w-full pointer-events-none" />
+        {/* Scenic Vista Breathing Gap (Stadium Tunnel & Hybrid Ground Fly-Through) */}
+        <div className="h-[22vh] w-full pointer-events-none" />
 
         <UdaanChapter />
 
-        {/* 26vh Scenic Vista Breathing Gap (Cloud-Piercing Ascent to VIJAY) */}
-        <div className="h-[26vh] w-full pointer-events-none" />
+        {/* Scenic Vista Breathing Gap (Ascent to VIJAY Sky-Arena) */}
+        <div className="h-[22vh] w-full pointer-events-none" />
 
         <VijayChapter requestedTab={vijayRequestedTab} />
 
         {/* Bottom Flight Landing Buffer */}
-        <div className="h-[18vh] w-full pointer-events-none" />
+        <div className="h-[16vh] w-full pointer-events-none" />
       </div>
     </div>
   );

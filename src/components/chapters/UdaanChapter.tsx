@@ -3,7 +3,6 @@ import {
   CAMPUS_VENUES,
   KNOCKOUT_BRACKETS,
   STREAM_CAMERAS,
-  TRANSFORMATION_TIMELINE,
 } from '../../data/urjaData';
 import { useUrja } from '../../context/UrjaStore';
 
@@ -59,47 +58,19 @@ export const UdaanChapter: React.FC = () => {
         </span>
       </div>
 
-      <div className="space-y-7 p-6 sm:p-7">
+      <div className="space-y-5 p-5 sm:p-6">
         {/* Editorial Intro */}
-        <header className="space-y-2.5 border-b border-white/12 pb-5">
-          <p className="font-mono-tabular text-[10px] tracking-[0.2em] text-[#38BDF8]">
-            CHAPTER III · FLOODLIT MULTI-SPORT COMPLEX
-          </p>
-          <h2 className="font-clash text-2xl font-bold leading-tight tracking-wide text-[#F8FAFC] sm:text-[28px]">
-            Four Arenas Under Twilight Floodlights.
+        <header className="space-y-1.5">
+          <h2 className="font-clash text-2xl font-bold leading-snug tracking-wide text-[#F8FAFC]">
+            Hybrid Stadium &amp; Floodlit Courts.
           </h2>
           <p className="font-satoshi text-[13px] leading-relaxed text-[#F8FAFC]/75">
-            Emerging from the stadium tunnel into the Cricket Oval centerpiece, flanked by the Floodlit Football Turf, Olympic Cobalt Basketball Plaza, and Championship Volleyball Court.
+            1983 · 2008 · IPL · Pro Kabaddi — live from the Hybrid Cricket-Football Bowl, Basketball &amp; Volleyball Plaza.
           </p>
         </header>
 
-        {/* Transformation Strip */}
-        <section className="space-y-2.5">
-          <div className="font-mono-tabular text-[9px] tracking-[0.2em] text-[#38BDF8]">
-            MILESTONES · 1983 — 2014
-          </div>
-          <div className="grid grid-cols-2 gap-2">
-            {TRANSFORMATION_TIMELINE.map((item) => (
-              <div
-                key={item.title}
-                className="rounded-[2px] border border-white/12 bg-white/[0.03] p-2.5"
-              >
-                <div className="font-mono-tabular text-[10px] font-bold text-[#10B981]">
-                  {item.year}
-                </div>
-                <div className="font-satoshi mt-0.5 text-xs font-semibold text-white">
-                  {item.title}
-                </div>
-                <div className="font-satoshi mt-0.5 text-[11px] leading-snug text-slate-400">
-                  {item.impact}
-                </div>
-              </div>
-            ))}
-          </div>
-        </section>
-
         {/* 4-Tab Compact Broadcast Hub */}
-        <section className="space-y-4 border-t border-white/12 pt-5">
+        <section className="space-y-4 border-t border-white/12 pt-4">
           <div className="grid grid-cols-4 gap-1 border-b border-white/12 pb-3">
             {[
               { id: 'live', label: 'LIVE' },

@@ -233,6 +233,8 @@ export function createAkharaClayPBR(size = 512): PBRTextureSet {
   };
 }
 
+
+
 /**
  * High-res Clay Kabaddi Court with chalk-white baulk, bonus, mid-line & lobbies.
  */
@@ -315,6 +317,8 @@ export function createKabaddiCourtTexture(size = 1024): PBRTextureSet {
   };
 }
 
+
+
 /**
  * Classic Field Hockey Astro-Emerald Turf with crisp D-circle markings.
  */
@@ -376,6 +380,8 @@ export function createHockeyPitchTexture(size = 1024): PBRTextureSet {
     roughnessMap: configureTexture(roughC, 1, 1, false),
   };
 }
+
+
 
 /**
  * Broadcast Stadium Mowed Emerald Turf PBR set with full Football markings.
@@ -455,6 +461,8 @@ export function createStadiumTurfPBR(size = 1024): PBRTextureSet {
     roughnessMap: configureTexture(roughC, 1, 1, false),
   };
 }
+
+
 
 /**
  * Brushed Dark Basalt & Titanium PBR set for the VIJAY Sky-Arena.
@@ -816,6 +824,8 @@ export function createCricketOvalPBR(size = 1024): PBRTextureSet {
   };
 }
 
+
+
 /**
  * Floodlit Championship Basketball Court PBR:
  * Two-tone Olympic Cobalt & Terracotta-Slate acrylic surface with 3-point arcs, keys, and center mark.
@@ -907,6 +917,8 @@ export function createBasketballCourtPBR(size = 1024): PBRTextureSet {
   };
 }
 
+
+
 /**
  * Volleyball Court PBR: 'sand' (VIRASAT sunlit clay/sand) or 'synthetic' (UDAAN cobalt-amber).
  */
@@ -958,6 +970,133 @@ export function createVolleyballCourtPBR(
   aCtx.lineTo(padX + cw, midY - attackOff);
   aCtx.moveTo(padX, midY + attackOff);
   aCtx.lineTo(padX + cw, midY + attackOff);
+  aCtx.stroke();
+
+  return {
+    map: configureTexture(albedoC, 1, 1, true),
+    bumpMap: configureTexture(bumpC, 1, 1, false),
+    roughnessMap: configureTexture(roughC, 1, 1, false),
+  };
+}
+
+/**
+ * Hybrid Cricket + Football Championship Stadium Turf PBR:
+ * Mowed emerald grass with Cricket circular boundary, 30-yard oval, 22-yard clay pitch + creases,
+ * AND overlaid Football touchlines, halfway line, center circle, penalty boxes & 6-yard goal boxes.
+ */
+export function createHybridStadiumTurfPBR(size = 1024): PBRTextureSet {
+  const rand = mulberry32(202799);
+  const [albedoC, aCtx] = makeCanvas(size, size);
+  const [bumpC, bCtx] = makeCanvas(size, size);
+  const [roughC, rCtx] = makeCanvas(size, size);
+
+  const cx = size * 0.5;
+  const cy = size * 0.5;
+
+  aCtx.fillStyle = '#1b5e34';
+  aCtx.fillRect(0, 0, size, size);
+  bCtx.fillStyle = '#808080';
+  bCtx.fillRect(0, 0, size, size);
+  rCtx.fillStyle = '#e0e0e0';
+  rCtx.fillRect(0, 0, size, size);
+
+  // Alternating mowed grass stripes
+  const stripeCount = 16;
+  const stripeH = size / stripeCount;
+  for (let i = 0; i < stripeCount; i++) {
+    aCtx.fillStyle = i % 2 === 0 ? '#1f6b3c' : '#185730';
+    aCtx.fillRect(0, i * stripeH, size, stripeH);
+  }
+
+  for (let i = 0; i < 6000; i++) {
+    const x = rand() * size;
+    const y = rand() * size;
+    aCtx.fillStyle = rand() > 0.5 ? 'rgba(255,255,255,0.035)' : 'rgba(0,0,0,0.05)';
+    aCtx.fillRect(x, y, 2, 2);
+  }
+
+  // 1. Cricket Outer Boundary Circle & 30-yard dashed oval
+  aCtx.strokeStyle = 'rgba(248, 250, 252, 0.92)';
+  aCtx.lineWidth = 5;
+  aCtx.beginPath();
+  aCtx.ellipse(cx, cy, size * 0.45, size * 0.46, 0, 0, Math.PI * 2);
+  aCtx.stroke();
+
+  aCtx.save();
+  aCtx.strokeStyle = 'rgba(248, 250, 252, 0.75)';
+  aCtx.lineWidth = 3;
+  aCtx.setLineDash([12, 10]);
+  aCtx.beginPath();
+  aCtx.ellipse(cx, cy, size * 0.25, size * 0.29, 0, 0, Math.PI * 2);
+  aCtx.stroke();
+  aCtx.restore();
+
+  // 2. Football Pitch Overlay (touchlines, halfway line, center circle, penalty boxes)
+  const fbW = size * 0.66;
+  const fbH = size * 0.82;
+  const fbX = cx - fbW * 0.5;
+  const fbY = cy - fbH * 0.5;
+
+  aCtx.strokeStyle = 'rgba(255, 255, 255, 0.9)';
+  aCtx.lineWidth = 4;
+  aCtx.strokeRect(fbX, fbY, fbW, fbH);
+
+  // Halfway line & center circle
+  aCtx.beginPath();
+  aCtx.moveTo(fbX, cy);
+  aCtx.lineTo(fbX + fbW, cy);
+  aCtx.stroke();
+  aCtx.beginPath();
+  aCtx.arc(cx, cy, fbW * 0.16, 0, Math.PI * 2);
+  aCtx.stroke();
+
+  // Penalty boxes & 6-yard goal boxes
+  const penW = fbW * 0.54;
+  const penH = fbH * 0.16;
+  const goalW = fbW * 0.26;
+  const goalH = fbH * 0.06;
+
+  aCtx.strokeRect(cx - penW * 0.5, fbY, penW, penH);
+  aCtx.strokeRect(cx - penW * 0.5, fbY + fbH - penH, penW, penH);
+  aCtx.strokeRect(cx - goalW * 0.5, fbY, goalW, goalH);
+  aCtx.strokeRect(cx - goalW * 0.5, fbY + fbH - goalH, goalW, goalH);
+
+  // Penalty arcs & spots
+  aCtx.fillStyle = '#ffffff';
+  aCtx.beginPath();
+  aCtx.arc(cx, fbY + penH * 0.68, 4, 0, Math.PI * 2);
+  aCtx.arc(cx, fbY + fbH - penH * 0.68, 4, 0, Math.PI * 2);
+  aCtx.fill();
+
+  // 3. Central 22-yard Rolled Terracotta-Clay Cricket Pitch
+  const pitchW = size * 0.054;
+  const pitchH = size * 0.24;
+  const px = cx - pitchW * 0.5;
+  const py = cy - pitchH * 0.5;
+
+  aCtx.fillStyle = '#c59b6d';
+  aCtx.fillRect(px - 16, py - 6, pitchW + 32, pitchH + 12);
+  aCtx.fillStyle = '#d3aa7a';
+  aCtx.fillRect(px, py, pitchW, pitchH);
+  rCtx.fillStyle = '#c2c2c2';
+  rCtx.fillRect(px, py, pitchW, pitchH);
+
+  aCtx.strokeStyle = '#ffffff';
+  aCtx.lineWidth = 2.4;
+  const topStumpY = py + pitchH * 0.14;
+  const botStumpY = py + pitchH * 0.86;
+  const topPopY = topStumpY + pitchH * 0.075;
+  const botPopY = botStumpY - pitchH * 0.075;
+
+  aCtx.beginPath();
+  aCtx.moveTo(px + 3, topStumpY);
+  aCtx.lineTo(px + pitchW - 3, topStumpY);
+  aCtx.moveTo(px + 3, botStumpY);
+  aCtx.lineTo(px + pitchW - 3, botStumpY);
+  aCtx.moveTo(px - 5, topPopY);
+  aCtx.lineTo(px + pitchW + 5, topPopY);
+  aCtx.moveTo(px - 5, botPopY);
+  aCtx.lineTo(px + pitchW + 5, botPopY);
   aCtx.stroke();
 
   return {

@@ -29,9 +29,9 @@ function generateQrMatrix(seedStr: string): boolean[] {
 
 export const AadiChapter: React.FC = () => {
   const { pass, issuePass } = useUrja();
+  const [tab, setTab] = useState<'origins' | 'pass'>('origins');
   const [selectedOrigin, setSelectedOrigin] = useState(ORIGIN_DISCIPLINES[0].id);
 
-  // Registration Form State
   const [role, setRole] = useState<'athlete' | 'spectator'>(pass?.role ?? 'athlete');
   const [name, setName] = useState(pass?.name ?? '');
   const [college, setCollege] = useState(pass?.college ?? COLLEGES[0]);
@@ -70,189 +70,165 @@ export const AadiChapter: React.FC = () => {
   return (
     <article
       id="chapter-aadi"
-      className="rounded-[2px] border border-[#191410]/15 bg-[#F8F2E8]/92 text-[#191410] shadow-[0_18px_50px_rgba(0,0,0,0.22)] backdrop-blur-[22px]"
+      className="rounded-[2px] border border-[#191410]/15 bg-[#F8F2E8]/92 text-[#191410] shadow-[0_18px_50px_rgba(0,0,0,0.2)] backdrop-blur-[20px]"
     >
-      {/* Sticky Architectural Chapter Header */}
-      <div className="sticky top-14 z-20 flex items-center justify-between border-b border-[#191410]/14 bg-[#F8F2E8]/95 px-6 py-3 backdrop-blur-md">
-        <span className="font-mono-tabular text-[10px] font-semibold tracking-[0.2em] text-[#B54826]">
+      {/* Sticky Chapter Header */}
+      <div className="sticky top-14 z-20 flex items-center justify-between border-b border-[#191410]/14 bg-[#F8F2E8]/95 px-5 py-3 backdrop-blur-md">
+        <span className="font-mono-tabular text-[10px] font-semibold tracking-[0.2em] text-[#D9532F]">
           01 · AADI — THE ORIGIN
         </span>
-        <span className="font-mono-tabular text-[10px] tracking-[0.14em] text-[#191410]/65">
+        <span className="font-mono-tabular text-[10px] tracking-[0.14em] text-[#191410]/60">
           05:48 IST · DAWN
         </span>
       </div>
 
-      <div className="space-y-8 p-6 sm:p-7">
-        {/* Editorial Intro */}
-        <header className="space-y-2.5 border-b border-[#191410]/14 pb-6">
-          <p className="font-mono-tabular text-[10px] tracking-[0.2em] text-[#B54826]">
-            CHAPTER I · STEPWELL &amp; AKHARA SANCTUARY
-          </p>
-          <h2 className="font-zodiak text-2xl font-bold leading-tight tracking-tight text-[#191410] sm:text-[28px]">
-            Where Indian Sport Learned Breath, Grip, and Geometry.
+      <div className="space-y-5 p-5 sm:p-6">
+        <header className="space-y-1.5">
+          <h2 className="font-zodiak text-2xl font-bold leading-snug text-[#191410]">
+            Where Indian Sport Learned Breath &amp; Geometry.
           </h2>
-          <p className="font-satoshi text-[13px] leading-relaxed text-[#191410]/80">
-            Before floodlit arenas and synthetic tracks, discipline was forged on raked red clay, ash-marked akhara rims, bowstrings, and 8×8 ashtapada stone courts.
+          <p className="font-satoshi text-[13px] leading-relaxed text-[#191410]/75">
+            Raked akhara clay, bowstrings, and 8×8 ashtapada stone courts at dawn.
           </p>
         </header>
 
-        {/* 01. 4-Tab Origin Disciplines Index */}
-        <section className="space-y-3.5">
-          <div className="flex items-center justify-between">
-            <span className="font-mono-tabular text-[10px] font-semibold tracking-[0.18em] text-[#191410]/70">
-              01. DISCIPLINES OF ORIGIN
-            </span>
-            <span className="font-mono-tabular text-[9px] tracking-[0.16em] text-[#B54826]">
-              SANCTUARY ARCHIVE
-            </span>
-          </div>
+        {/* Clean 2-Tab Navigation */}
+        <div className="grid grid-cols-2 gap-1.5 border-b border-[#191410]/12 pb-3">
+          {[
+            { id: 'origins', label: '01. ORIGIN SPORTS' },
+            { id: 'pass', label: '02. CLAIM PASS (+100)' },
+          ].map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => setTab(t.id as 'origins' | 'pass')}
+              className={`font-mono-tabular rounded-[2px] border py-2 text-[10px] font-semibold tracking-[0.14em] transition ${
+                tab === t.id
+                  ? 'border-[#191410] bg-[#191410] text-[#F8F2E8]'
+                  : 'border-[#191410]/18 bg-white/50 text-[#191410]/75 hover:border-[#191410]/45'
+              }`}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
 
-          <div className="grid grid-cols-2 gap-2">
-            {ORIGIN_DISCIPLINES.map((disc, idx) => {
-              const active = disc.id === activeDiscipline.id;
-              return (
-                <button
-                  key={disc.id}
-                  type="button"
-                  onClick={() => setSelectedOrigin(disc.id)}
-                  className={`rounded-[2px] border p-3 text-left transition ${
-                    active
-                      ? 'border-[#B54826] bg-[#B54826]/10'
-                      : 'border-[#191410]/14 bg-white/45 hover:border-[#191410]/35'
-                  }`}
-                >
-                  <div className="font-mono-tabular text-[9px] tracking-[0.16em] text-[#B54826]">
-                    0{idx + 1}. {disc.disciplineTag}
-                  </div>
-                  <div className="font-zodiak mt-1 text-sm font-bold text-[#191410]">
-                    {disc.name}
-                  </div>
-                  <div className="font-satoshi mt-0.5 text-[11px] text-[#191410]/65">
-                    {disc.sanskritName}
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="rounded-[2px] border border-[#191410]/15 bg-white/60 p-4">
-            <div className="flex items-center justify-between border-b border-[#191410]/10 pb-2">
-              <span className="font-mono-tabular text-[10px] font-semibold tracking-[0.18em] text-[#B54826]">
-                {activeDiscipline.era}
-              </span>
-              <span className="font-mono-tabular text-[9px] tracking-[0.15em] text-[#191410]/60">
-                LINEAGE
-              </span>
-            </div>
-            <h3 className="font-zodiak mt-2.5 text-lg font-bold text-[#191410]">
-              {activeDiscipline.name}
-            </h3>
-            <p className="font-satoshi mt-1.5 text-xs leading-relaxed text-[#191410]/80">
-              {activeDiscipline.summary}
-            </p>
-            <div className="font-mono-tabular mt-3 border-t border-[#191410]/10 pt-2.5 text-[10px] tracking-[0.06em] text-[#B54826]">
-              TIET CONNECTION · {activeDiscipline.urjaLink}
-            </div>
-          </div>
-        </section>
-
-        {/* 02. Sign-Up & Instant Metallic Digital Pass Desk */}
-        <section id="section-aadi-pass" className="space-y-4 border-t border-[#191410]/14 pt-6">
-          <div className="flex items-center justify-between">
-            <span className="font-mono-tabular text-[10px] font-semibold tracking-[0.18em] text-[#191410]/70">
-              02. CREDENTIAL &amp; PASS DESK
-            </span>
-            <span className="font-mono-tabular border border-[#B54826]/40 bg-[#B54826]/10 px-2 py-0.5 text-[9px] font-semibold tracking-[0.14em] text-[#B54826]">
-              +100 WELCOME PTS
-            </span>
-          </div>
-
-          {/* Instant Metallic Digital Pass Card */}
-          {pass && (
-            <div className="rounded-[2px] border border-[#E2C074]/60 bg-[#12100D] p-4 text-[#F5F2EC]">
-              <div className="flex items-start justify-between gap-3">
-                <div className="space-y-1">
-                  <div className="flex items-center gap-2">
-                    <UrjaLogo variant="stamp" />
-                    <div>
-                      <div className="font-mono-tabular text-[9px] font-semibold tracking-[0.2em] text-[#E2C074]">
-                        OFFICIAL CREDENTIAL
-                      </div>
-                      <div className="font-clash text-base font-bold tracking-wide text-white">
-                        {pass.name}
-                      </div>
+        {tab === 'origins' ? (
+          <div className="space-y-4">
+            <div className="grid grid-cols-2 gap-2">
+              {ORIGIN_DISCIPLINES.map((disc, idx) => {
+                const active = disc.id === activeDiscipline.id;
+                return (
+                  <button
+                    key={disc.id}
+                    type="button"
+                    onClick={() => setSelectedOrigin(disc.id)}
+                    className={`rounded-[2px] border p-2.5 text-left transition ${
+                      active
+                        ? 'border-[#D9532F] bg-[#D9532F]/10'
+                        : 'border-[#191410]/14 bg-white/45 hover:border-[#191410]/35'
+                    }`}
+                  >
+                    <div className="font-mono-tabular text-[9px] tracking-[0.14em] text-[#D9532F]">
+                      0{idx + 1}. {disc.disciplineTag}
                     </div>
-                  </div>
-                  <div className="font-mono-tabular pt-1 text-[10px] text-[#E2C074]/85">
-                    {pass.college}
-                  </div>
-                  <div className="flex flex-wrap gap-1.5 pt-1">
-                    <span className="font-mono-tabular rounded-[2px] border border-[#E2C074]/45 bg-[#E2C074]/15 px-2 py-0.5 text-[10px] text-[#F4C44E]">
-                      {pass.id}
-                    </span>
-                    <span className="font-mono-tabular rounded-[2px] border border-white/20 px-2 py-0.5 text-[10px] uppercase text-white/85">
-                      {pass.role}
-                    </span>
-                    <span className="font-mono-tabular rounded-[2px] border border-white/20 px-2 py-0.5 text-[10px] text-white/85">
-                      {pass.sport}
-                    </span>
-                  </div>
-                </div>
+                    <div className="font-zodiak mt-0.5 text-sm font-bold text-[#191410]">
+                      {disc.name}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
 
-                {/* Deterministic QR Grid */}
-                <div className="grid shrink-0 grid-cols-9 gap-[2px] rounded-[2px] bg-white p-1.5">
-                  {qrCells.map((filled, idx) => (
-                    <span
-                      key={idx}
-                      className={`h-1.5 w-1.5 ${filled ? 'bg-[#12100D]' : 'bg-transparent'}`}
-                    />
-                  ))}
-                </div>
+            <div className="rounded-[2px] border border-[#191410]/14 bg-white/60 p-4">
+              <div className="font-mono-tabular text-[9px] font-semibold tracking-[0.18em] text-[#D9532F]">
+                {activeDiscipline.era} · {activeDiscipline.sanskritName}
+              </div>
+              <p className="font-satoshi mt-2 text-xs leading-relaxed text-[#191410]/80">
+                {activeDiscipline.summary}
+              </p>
+              <div className="font-mono-tabular mt-3 border-t border-[#191410]/10 pt-2 text-[10px] text-[#D9532F]">
+                {activeDiscipline.urjaLink}
               </div>
             </div>
-          )}
 
-          {/* Registration Form */}
-          <form onSubmit={handleSubmit} className="space-y-3 rounded-[2px] border border-[#191410]/15 bg-white/55 p-4">
-            <div className="grid grid-cols-2 gap-2">
-              {(['athlete', 'spectator'] as const).map((r) => (
-                <button
-                  key={r}
-                  type="button"
-                  onClick={() => setRole(r)}
-                  className={`font-mono-tabular rounded-[2px] border py-2 text-[10px] font-semibold tracking-[0.16em] uppercase transition ${
-                    role === r
-                      ? 'border-[#191410] bg-[#191410] text-[#F8F2E8]'
-                      : 'border-[#191410]/20 bg-white/60 text-[#191410]/75 hover:border-[#191410]/50'
-                  }`}
-                >
-                  {r}
-                </button>
-              ))}
-            </div>
+            <button
+              type="button"
+              onClick={() => setTab('pass')}
+              className="arch-btn font-mono-tabular flex w-full items-center justify-between border border-[#191410] bg-[#191410] px-4 py-2.5 text-[10px] font-semibold tracking-[0.16em] text-[#F8F2E8] hover:border-[#D9532F] hover:bg-[#D9532F]"
+            >
+              <span>REGISTER &amp; CLAIM +100 WELCOME PTS</span>
+              <span>↗</span>
+            </button>
+          </div>
+        ) : (
+          <div id="section-aadi-pass" className="space-y-4">
+            {pass && (
+              <div className="rounded-[2px] border border-[#E2C074]/60 bg-[#12100D] p-3.5 text-[#F5F2EC]">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="space-y-1">
+                    <div className="flex items-center gap-2">
+                      <UrjaLogo variant="stamp" />
+                      <div>
+                        <div className="font-mono-tabular text-[9px] tracking-[0.18em] text-[#E2C074]">
+                          URJA &apos;27 PASS
+                        </div>
+                        <div className="font-clash text-sm font-bold text-white">{pass.name}</div>
+                      </div>
+                    </div>
+                    <div className="font-mono-tabular text-[10px] text-[#E2C074]/85">
+                      {pass.id} · {pass.college}
+                    </div>
+                    <div className="font-mono-tabular text-[9px] text-white/75 uppercase">
+                      {pass.role} · {pass.sport}
+                    </div>
+                  </div>
+                  <div className="grid shrink-0 grid-cols-9 gap-[2px] rounded-[2px] bg-white p-1">
+                    {qrCells.map((filled, idx) => (
+                      <span
+                        key={idx}
+                        className={`h-1.5 w-1.5 ${filled ? 'bg-[#12100D]' : 'bg-transparent'}`}
+                      />
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
 
-            <div>
-              <label className="font-mono-tabular mb-1 block text-[9px] font-semibold tracking-[0.16em] text-[#191410]/70">
-                FULL NAME
-              </label>
+            <form
+              onSubmit={handleSubmit}
+              className="space-y-3 rounded-[2px] border border-[#191410]/14 bg-white/55 p-4"
+            >
+              <div className="grid grid-cols-2 gap-2">
+                {(['athlete', 'spectator'] as const).map((r) => (
+                  <button
+                    key={r}
+                    type="button"
+                    onClick={() => setRole(r)}
+                    className={`font-mono-tabular rounded-[2px] border py-1.5 text-[10px] font-semibold tracking-[0.14em] uppercase transition ${
+                      role === r
+                        ? 'border-[#191410] bg-[#191410] text-[#F8F2E8]'
+                        : 'border-[#191410]/20 bg-white/60 text-[#191410]/75'
+                    }`}
+                  >
+                    {r}
+                  </button>
+                ))}
+              </div>
+
               <input
                 type="text"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="e.g. Vanshdeep Singh"
-                className="font-satoshi w-full rounded-[2px] border border-[#191410]/20 bg-white/80 px-3 py-2 text-xs text-[#191410] placeholder:text-[#191410]/40 focus:border-[#B54826] focus:outline-none"
+                placeholder="Full Name (e.g. Vanshdeep Singh)"
+                className="font-satoshi w-full rounded-[2px] border border-[#191410]/20 bg-white/85 px-3 py-2 text-xs text-[#191410] placeholder:text-[#191410]/40 focus:border-[#D9532F] focus:outline-none"
               />
-            </div>
 
-            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-              <div>
-                <label className="font-mono-tabular mb-1 block text-[9px] font-semibold tracking-[0.16em] text-[#191410]/70">
-                  COLLEGE
-                </label>
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 <select
                   value={college}
                   onChange={(e) => setCollege(e.target.value)}
-                  className="font-satoshi w-full rounded-[2px] border border-[#191410]/20 bg-white/80 px-2.5 py-2 text-xs text-[#191410] focus:border-[#B54826] focus:outline-none"
+                  className="font-satoshi w-full rounded-[2px] border border-[#191410]/20 bg-white/85 px-2.5 py-2 text-xs text-[#191410] focus:outline-none"
                 >
                   {COLLEGES.map((c) => (
                     <option key={c} value={c}>
@@ -260,17 +236,12 @@ export const AadiChapter: React.FC = () => {
                     </option>
                   ))}
                 </select>
-              </div>
 
-              {role === 'athlete' && (
-                <div>
-                  <label className="font-mono-tabular mb-1 block text-[9px] font-semibold tracking-[0.16em] text-[#191410]/70">
-                    SPORT
-                  </label>
+                {role === 'athlete' && (
                   <select
                     value={sport}
                     onChange={(e) => setSport(e.target.value)}
-                    className="font-satoshi w-full rounded-[2px] border border-[#191410]/20 bg-white/80 px-2.5 py-2 text-xs text-[#191410] focus:border-[#B54826] focus:outline-none"
+                    className="font-satoshi w-full rounded-[2px] border border-[#191410]/20 bg-white/85 px-2.5 py-2 text-xs text-[#191410] focus:outline-none"
                   >
                     {REGISTRATION_SPORTS.map((s) => (
                       <option key={s} value={s}>
@@ -278,42 +249,40 @@ export const AadiChapter: React.FC = () => {
                       </option>
                     ))}
                   </select>
+                )}
+              </div>
+
+              {role === 'athlete' && (
+                <div className="grid grid-cols-2 gap-2">
+                  {(['Team', 'Solo'] as const).map((t) => (
+                    <button
+                      key={t}
+                      type="button"
+                      onClick={() => setEntryType(t)}
+                      className={`font-mono-tabular rounded-[2px] border py-1.5 text-[10px] uppercase transition ${
+                        entryType === t
+                          ? 'border-[#D9532F] bg-[#D9532F]/15 font-semibold text-[#D9532F]'
+                          : 'border-[#191410]/15 bg-white/50 text-[#191410]/70'
+                      }`}
+                    >
+                      {t} Entry
+                    </button>
+                  ))}
                 </div>
               )}
-            </div>
 
-            {role === 'athlete' && (
-              <div className="grid grid-cols-2 gap-2">
-                {(['Team', 'Solo'] as const).map((t) => (
-                  <button
-                    key={t}
-                    type="button"
-                    onClick={() => setEntryType(t)}
-                    className={`font-mono-tabular rounded-[2px] border py-1.5 text-[10px] tracking-[0.14em] uppercase transition ${
-                      entryType === t
-                        ? 'border-[#B54826] bg-[#B54826]/15 font-semibold text-[#B54826]'
-                        : 'border-[#191410]/15 bg-white/50 text-[#191410]/70'
-                    }`}
-                  >
-                    {t} Entry
-                  </button>
-                ))}
-              </div>
-            )}
+              {errorMsg && <p className="font-mono-tabular text-[10px] text-[#D9532F]">{errorMsg}</p>}
 
-            {errorMsg && (
-              <p className="font-mono-tabular text-[10px] text-[#B54826]">{errorMsg}</p>
-            )}
-
-            <button
-              type="submit"
-              className="arch-btn font-mono-tabular flex w-full items-center justify-between border border-[#191410] bg-[#191410] px-4 py-2.5 text-[11px] font-semibold tracking-[0.16em] text-[#F8F2E8] hover:bg-[#B54826] hover:border-[#B54826]"
-            >
-              <span>{pass ? 'UPDATE URJA ’27 CREDENTIAL PASS' : 'ISSUE URJA ’27 PASS (+100 PTS)'}</span>
-              <span>↗</span>
-            </button>
-          </form>
-        </section>
+              <button
+                type="submit"
+                className="arch-btn font-mono-tabular flex w-full items-center justify-between border border-[#191410] bg-[#191410] px-4 py-2.5 text-[10px] font-semibold tracking-[0.16em] text-[#F8F2E8] hover:border-[#D9532F] hover:bg-[#D9532F]"
+              >
+                <span>{pass ? 'UPDATE CREDENTIAL PASS' : 'ISSUE PASS (+100 PTS)'}</span>
+                <span>↗</span>
+              </button>
+            </form>
+          </div>
+        )}
       </div>
     </article>
   );

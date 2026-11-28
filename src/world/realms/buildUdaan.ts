@@ -1,8 +1,7 @@
 import * as THREE from 'three';
 import {
   createBasketballCourtPBR,
-  createCricketOvalPBR,
-  createStadiumTurfPBR,
+  createHybridStadiumTurfPBR,
   createVolleyballCourtPBR,
   createVolleyballNetTexture,
   LiveLedRibbon,
@@ -69,18 +68,14 @@ export function buildUdaanRealm(): UdaanRealmHandle {
     return item;
   };
 
-  const turfPbr = createStadiumTurfPBR(1024);
-  const cricketPbr = createCricketOvalPBR(1024);
+  const hybridPbr = createHybridStadiumTurfPBR(1024);
   const bballPbr = createBasketballCourtPBR(1024);
   const vbSynthPbr = createVolleyballCourtPBR(512, 'synthetic');
   const vbNetTex = createVolleyballNetTexture(256);
   disposables.push(
-    turfPbr.map,
-    turfPbr.bumpMap,
-    turfPbr.roughnessMap,
-    cricketPbr.map,
-    cricketPbr.bumpMap,
-    cricketPbr.roughnessMap,
+    hybridPbr.map,
+    hybridPbr.bumpMap,
+    hybridPbr.roughnessMap,
     bballPbr.map,
     bballPbr.bumpMap,
     bballPbr.roughnessMap,
@@ -179,24 +174,23 @@ export function buildUdaanRealm(): UdaanRealmHandle {
   portalGlow.position.set(0, 5.75, -14.8);
   tunnelGroup.add(portalGlow);
 
-  // 2. Full 3D Championship Cricket Oval (Stadium Centerpiece: 0, 4.22, -222)
-  const cricketMat = track(
+  // 2. Single Hybrid Cricket + Football Championship Stadium Ground (center: 0, 4.22, -222)
+  const hybridMat = track(
     new THREE.MeshStandardMaterial({
-      map: cricketPbr.map,
-      bumpMap: cricketPbr.bumpMap,
+      map: hybridPbr.map,
+      bumpMap: hybridPbr.bumpMap,
       bumpScale: 0.03,
-      roughnessMap: cricketPbr.roughnessMap,
+      roughnessMap: hybridPbr.roughnessMap,
       roughness: 0.84,
     })
   );
-  const cricketOval = new THREE.Mesh(track(new THREE.CircleGeometry(27.5, 64)), cricketMat);
-  cricketOval.rotation.x = -Math.PI / 2;
-  cricketOval.scale.set(0.92, 1.12, 1);
-  cricketOval.position.set(0, pitchY + 0.045, centerZ);
-  cricketOval.receiveShadow = true;
-  group.add(cricketOval);
+  const hybridField = new THREE.Mesh(track(new THREE.PlaneGeometry(52, 62)), hybridMat);
+  hybridField.rotation.x = -Math.PI / 2;
+  hybridField.position.set(0, pitchY + 0.045, centerZ);
+  hybridField.receiveShadow = true;
+  group.add(hybridField);
 
-  // Outer athletics track apron around Cricket Oval
+  // Outer athletics track apron around Hybrid Ground
   const apron = new THREE.Mesh(
     track(new THREE.CircleGeometry(31.5, 64)),
     track(new THREE.MeshStandardMaterial({ color: '#6b2727', roughness: 0.84 }))
@@ -207,9 +201,9 @@ export function buildUdaanRealm(): UdaanRealmHandle {
   apron.receiveShadow = true;
   group.add(apron);
 
-  // White boundary rope ring + sponsor cushions
+  // White Cricket boundary rope ring
   const boundaryRope = new THREE.Mesh(
-    track(new THREE.TorusGeometry(25.2, 0.09, 8, 64)),
+    track(new THREE.TorusGeometry(24.8, 0.09, 8, 64)),
     track(new THREE.MeshStandardMaterial({ color: '#f8fafc', roughness: 0.4 }))
   );
   boundaryRope.rotation.x = Math.PI / 2;
@@ -233,80 +227,45 @@ export function buildUdaanRealm(): UdaanRealmHandle {
     group.add(bail);
   }
 
-  // Tall white stadium sightscreens behind bowler's arm (offset from tunnel mouth)
-  const sightMat = track(new THREE.MeshStandardMaterial({ color: '#f8fafc', roughness: 0.5 }));
-  for (const sz of [centerZ - 26.8, centerZ + 26.8]) {
-    const offsetX = sz > centerZ ? 7.2 : 0; // keep south tunnel mouth clear
-    const sight = new THREE.Mesh(track(new THREE.BoxGeometry(7.5, 3.8, 0.35)), sightMat);
-    sight.position.set(offsetX, pitchY + 1.9, sz);
-    sight.castShadow = true;
-    group.add(sight);
-  }
-
-  // 2B. West Stadium Promenade: Floodlit Turf Football Pitch (x = -66, z = -222)
-  const fbGroup = new THREE.Group();
-  fbGroup.position.set(-66, pitchY, centerZ);
-  group.add(fbGroup);
-
-  const fbBase = new THREE.Mesh(track(new THREE.BoxGeometry(36, 0.2, 52)), darkSteelMat);
-  fbBase.position.y = -0.05;
-  fbBase.receiveShadow = true;
-  fbGroup.add(fbBase);
-
-  const pitchMat = track(
-    new THREE.MeshStandardMaterial({
-      map: turfPbr.map,
-      bumpMap: turfPbr.bumpMap,
-      bumpScale: 0.03,
-      roughnessMap: turfPbr.roughnessMap,
-      roughness: 0.82,
-    })
-  );
-  const pitch = new THREE.Mesh(track(new THREE.PlaneGeometry(33, 49)), pitchMat);
-  pitch.rotation.x = -Math.PI / 2;
-  pitch.position.y = 0.06;
-  pitch.receiveShadow = true;
-  fbGroup.add(pitch);
-
-  // 3D Goalposts at both football pitch ends
+  // 3D Football Goalposts with nets at both ends of the Hybrid Ground (z = centerZ ± 25.4)
   const postMat = track(new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.25 }));
   const netMat = track(
     new THREE.MeshBasicMaterial({ color: '#cbd5e1', wireframe: true, transparent: true, opacity: 0.38 })
   );
   for (const dir of [-1, 1]) {
-    const gz = dir * 22.0;
+    const gz = centerZ + dir * 25.4;
     const goalGroup = new THREE.Group();
-    goalGroup.position.set(0, 0.06, gz);
+    goalGroup.position.set(0, pitchY + 0.05, gz);
     if (dir === -1) goalGroup.rotation.y = Math.PI;
 
     const frame = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(-3.1, 0, 0),
-      new THREE.Vector3(-3.1, 2.1, 0),
-      new THREE.Vector3(3.1, 2.1, 0),
-      new THREE.Vector3(3.1, 0, 0),
+      new THREE.Vector3(-3.3, 0, 0),
+      new THREE.Vector3(-3.3, 2.2, 0),
+      new THREE.Vector3(3.3, 2.2, 0),
+      new THREE.Vector3(3.3, 0, 0),
     ]);
-    const goalMesh = new THREE.Mesh(track(new THREE.TubeGeometry(frame, 24, 0.08, 8, false)), postMat);
+    const goalMesh = new THREE.Mesh(track(new THREE.TubeGeometry(frame, 24, 0.085, 8, false)), postMat);
     goalMesh.castShadow = true;
     goalGroup.add(goalMesh);
 
-    const net = new THREE.Mesh(track(new THREE.BoxGeometry(6.1, 2.05, 1.5)), netMat);
-    net.position.set(0, 1.02, 0.8);
+    const net = new THREE.Mesh(track(new THREE.BoxGeometry(6.5, 2.15, 1.5)), netMat);
+    net.position.set(0, 1.08, 0.8);
     goalGroup.add(net);
-    fbGroup.add(goalGroup);
+    group.add(goalGroup);
   }
 
-  // Fluttering Corner Flags on Football Pitch
+  // Fluttering Corner Flags on the Hybrid Football Pitch
   const flagMeshes: THREE.Mesh[] = [];
   const flagMat = track(new THREE.MeshStandardMaterial({ color: '#22d3ee', side: THREE.DoubleSide }));
-  for (const fx of [-15.0, 15.0]) {
-    for (const fz of [-22.0, 22.0]) {
+  for (const fx of [-17.1, 17.1]) {
+    for (const fz of [centerZ - 25.4, centerZ + 25.4]) {
       const pole = new THREE.Mesh(track(new THREE.CylinderGeometry(0.04, 0.04, 1.5, 8)), postMat);
-      pole.position.set(fx, 0.8, fz);
-      fbGroup.add(pole);
+      pole.position.set(fx, pitchY + 0.8, fz);
+      group.add(pole);
 
       const flag = new THREE.Mesh(track(new THREE.PlaneGeometry(0.6, 0.4, 4, 2)), flagMat);
-      flag.position.set(fx + 0.3, 1.38, fz);
-      fbGroup.add(flag);
+      flag.position.set(fx + 0.3, pitchY + 1.38, fz);
+      group.add(flag);
       flagMeshes.push(flag);
     }
   }
@@ -412,23 +371,6 @@ export function buildUdaanRealm(): UdaanRealmHandle {
   plazaLight.position.set(0, 14, 0);
   bbGroup.add(plazaLight);
 
-  // 4 Corner Floodlight Poles on West Football Pitch so it glows unmistakably from above
-  const fbFloodMat = track(
-    new THREE.MeshStandardMaterial({ color: '#ffffff', emissive: '#e0f2fe', emissiveIntensity: 2.8 })
-  );
-  for (const fx of [-17.5, 17.5]) {
-    for (const fz of [-24.5, 24.5]) {
-      const pole = new THREE.Mesh(track(new THREE.CylinderGeometry(0.18, 0.3, 14, 8)), darkSteelMat);
-      pole.position.set(fx, 7, fz);
-      fbGroup.add(pole);
-
-      const lamp = new THREE.Mesh(track(new THREE.BoxGeometry(1.8, 0.8, 0.4)), fbFloodMat);
-      lamp.position.set(fx, 14.2, fz);
-      lamp.lookAt(0, 0.5, 0);
-      fbGroup.add(lamp);
-    }
-  }
-
   // 2D. Adjacent Floodlit Championship Volleyball Court (x = +64, z = -240)
   const vbUdaan = new THREE.Group();
   vbUdaan.position.set(64, pitchY, -240);
@@ -508,14 +450,13 @@ export function buildUdaanRealm(): UdaanRealmHandle {
     })
   );
 
-  // Build LED perimeter boards along pitch sidelines, north goal end, south wings, and west gate gap!
+  // Build full continuous LED perimeter boards (tunnel gap preserved!)
   const ledSides: Array<{ w: number; x: number; z: number; ry: number }> = [
-    { w: 23, x: -21.2, z: centerZ - 17.5, ry: Math.PI / 2 },
-    { w: 23, x: -21.2, z: centerZ + 17.5, ry: Math.PI / 2 },
-    { w: 58, x: 21.2, z: centerZ, ry: -Math.PI / 2 },
-    { w: 42.4, x: 0, z: centerZ - 29.0, ry: 0 },
-    { w: 16.5, x: -12.9, z: centerZ + 29.0, ry: Math.PI },
-    { w: 16.5, x: 12.9, z: centerZ + 29.0, ry: Math.PI },
+    { w: 62, x: -26.5, z: centerZ, ry: Math.PI / 2 },
+    { w: 62, x: 26.5, z: centerZ, ry: -Math.PI / 2 },
+    { w: 53, x: 0, z: centerZ - 31.0, ry: 0 },
+    { w: 21.0, x: -16.0, z: centerZ + 31.0, ry: Math.PI },
+    { w: 21.0, x: 16.0, z: centerZ + 31.0, ry: Math.PI },
   ];
   for (const s of ledSides) {
     const board = new THREE.Mesh(track(new THREE.PlaneGeometry(s.w, 1.25)), ledMat);
@@ -524,47 +465,6 @@ export function buildUdaanRealm(): UdaanRealmHandle {
     group.add(board);
   }
 
-  // 3B. Left Stadium Gate / West Football Concourse Tunnel (x = -27 to -48, z = centerZ)
-  const westGateGroup = new THREE.Group();
-  westGateGroup.position.set(-37.5, pitchY, centerZ);
-  group.add(westGateGroup);
-
-  const wgFloor = new THREE.Mesh(track(new THREE.BoxGeometry(22, 0.24, 9.2)), darkSteelMat);
-  wgFloor.position.y = 0.08;
-  wgFloor.receiveShadow = true;
-  westGateGroup.add(wgFloor);
-
-  for (const sz of [-4.6, 4.6]) {
-    const wgWall = new THREE.Mesh(track(new THREE.BoxGeometry(22, 5.8, 0.8)), concreteMat);
-    wgWall.position.set(0, 2.9, sz);
-    wgWall.castShadow = true;
-    wgWall.receiveShadow = true;
-    westGateGroup.add(wgWall);
-  }
-  const wgRoof = new THREE.Mesh(track(new THREE.BoxGeometry(22, 0.8, 10.0)), concreteMat);
-  wgRoof.position.set(0, 6.0, 0);
-  wgRoof.castShadow = true;
-  westGateGroup.add(wgRoof);
-
-  for (let i = 0; i < 6; i++) {
-    const rx = -9.5 + i * 3.8;
-    const topRib = new THREE.Mesh(
-      track(new THREE.BoxGeometry(0.24, 0.16, 7.6)),
-      i % 2 === 0 ? cyanStripMat : stripMat
-    );
-    topRib.position.set(rx, 5.52, 0);
-    westGateGroup.add(topRib);
-
-    for (const sz of [-4.12, 4.12]) {
-      const sideRib = new THREE.Mesh(track(new THREE.BoxGeometry(0.2, 4.4, 0.12)), cyanStripMat);
-      sideRib.position.set(rx, 2.8, sz);
-      westGateGroup.add(sideRib);
-    }
-  }
-  const westPortalGlow = new THREE.Mesh(track(new THREE.BoxGeometry(0.4, 0.3, 9.6)), cyanStripMat);
-  westPortalGlow.position.set(-10.8, 5.75, 0);
-  westGateGroup.add(westPortalGlow);
-
   // 4. Multi-Tiered Sweeping Stadium Seating Bowl + Cantilevered White-Steel Roof Trusses
   const wedgeGeom = track(new THREE.BoxGeometry(5.6, 1.4, 3.6));
   const roofCurveMat = whiteTrussMat;
@@ -572,15 +472,14 @@ export function buildUdaanRealm(): UdaanRealmHandle {
 
   for (let i = 0; i < segments; i++) {
     const ang = (i / segments) * Math.PI * 2;
-    const rxBase = 28.5;
-    const rzBase = 34.5;
+    const rxBase = 29.5;
+    const rzBase = 35.5;
     const px = Math.cos(ang) * rxBase;
     const pz = centerZ + Math.sin(ang) * rzBase;
 
-    // Leave clean opening at South Players' Tunnel exit AND West Football Gate
+    // Leave clean opening at South Players' Tunnel exit
     const isTunnelMouth = pz > centerZ + 28 && Math.abs(px) < 5.6;
-    const isWestGate = px < -20 && Math.abs(pz - centerZ) < 6.4;
-    if (isTunnelMouth || isWestGate) continue;
+    if (isTunnelMouth) continue;
 
     const dirX = Math.cos(ang);
     const dirZ = Math.sin(ang);
