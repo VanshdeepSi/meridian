@@ -51,13 +51,32 @@ interface PrototypeSpec {
   tintHex: string;
   leafCount: number;
   levels: number;
+  billboard: 'single' | 'double';
+  leafSize: number;
   baseScale: number;
 }
 
-// Balanced medium-detail prototypes (levels: 3, crossed Double billboards, moderate leafCount)
+// 0: Medium-quality leafy prototype for 2nd trees on each side in AADI
+// 1: Lighter-quality leafy prototype for distant VIRASAT/valley trees
 const TREE_SPECS: PrototypeSpec[] = [
-  { preset: 'Oak Medium', tintHex: '#52783E', leafCount: 16, levels: 3, baseScale: 0.25 },
-  { preset: 'Ash Medium', tintHex: '#638A4B', leafCount: 16, levels: 3, baseScale: 0.24 },
+  {
+    preset: 'Oak Medium',
+    tintHex: '#52783E',
+    leafCount: 18,
+    levels: 3,
+    billboard: 'double',
+    leafSize: 2.9,
+    baseScale: 0.25,
+  },
+  {
+    preset: 'Ash Medium',
+    tintHex: '#5F8448',
+    leafCount: 10,
+    levels: 2,
+    billboard: 'single',
+    leafSize: 3.3,
+    baseScale: 0.24,
+  },
 ];
 
 export class VegetationSystem {
@@ -70,7 +89,6 @@ export class VegetationSystem {
     this.group.name = 'BotanicalVegetationAndDetails';
     const rand = mulberry32(202744);
 
-    // 1. Build 2 semi-detailed botanical prototypes via @dgreenheck/ez-tree (4 draw calls total)
     const fallbackBark = createFallbackBarkTexture();
     const fallbackLeaf = createFallbackLeafTexture();
     this.disposables.push(fallbackBark, fallbackLeaf);
@@ -80,28 +98,34 @@ export class VegetationSystem {
       tree.loadPreset(spec.preset);
       tree.options.branch.levels = spec.levels;
       tree.options.leaves.count = spec.leafCount;
-      tree.options.leaves.billboard = 'Double';
-      tree.options.leaves.size = 3.4;
+      tree.options.leaves.billboard = spec.billboard;
+      tree.options.leaves.size = spec.leafSize;
       tree.options.leaves.alphaTest = 0.38;
       tree.options.leaves.tint = new THREE.Color(spec.tintHex).getHex();
       tree.generate();
 
-      const branchMat = tree.branchesMesh.material as THREE.MeshStandardMaterial;
-      if (!branchMat.map) {
-        branchMat.map = fallbackBark;
-        branchMat.needsUpdate = true;
-      }
-      branchMat.roughness = 0.92;
+      const ezBranchMat = tree.branchesMesh.material as THREE.MeshStandardMaterial;
+      const ezLeafMat = tree.leavesMesh.material as THREE.MeshStandardMaterial;
 
-      const leafMat = tree.leavesMesh.material as THREE.MeshStandardMaterial;
-      if (!leafMat.map) {
-        leafMat.map = fallbackLeaf;
-        leafMat.needsUpdate = true;
-      }
-      leafMat.side = THREE.DoubleSide;
-      leafMat.alphaTest = 0.45;
-      leafMat.roughness = 0.78;
-      leafMat.color.set(spec.tintHex);
+      // IMPORTANT: Use fresh MeshStandardMaterial without ez-tree's non-instanced onBeforeCompile
+      // shader so Three.js InstancedMesh applies instanceMatrix cleanly to every tree's leaves!
+      const branchMat = new THREE.MeshStandardMaterial({
+        map: ezBranchMat.map ?? fallbackBark,
+        roughness: 0.92,
+        metalness: 0.02,
+      });
+
+      const leafMat = new THREE.MeshStandardMaterial({
+        map: ezLeafMat.map ?? fallbackLeaf,
+        color: new THREE.Color(spec.tintHex),
+        side: THREE.DoubleSide,
+        alphaTest: 0.38,
+        roughness: 0.78,
+        metalness: 0.0,
+      });
+
+      ezBranchMat.dispose();
+      ezLeafMat.dispose();
 
       this.disposables.push(
         tree.branchesMesh.geometry,
@@ -120,21 +144,18 @@ export class VegetationSystem {
       };
     });
 
-    // Curated lightweight placement:
-    // 2 starting trees framing the landing vista (1 left, 1 right) + 2 deeper in AADI + VIRASAT framing
+    // 1st foreground trees removed; 2nd trees on each side use medium-quality (proto 0);
+    // distant VIRASAT/valley trees use lesser-quality leaves (proto 1)
     const placements: Array<{ x: number; z: number; proto: number; scaleMul: number }> = [
-      // Starting Landing Vista (1 left, 1 right — clearly visible in opening frame)
-      { x: -16.5, z: -4, proto: 0, scaleMul: 1.05 },
-      { x: 17.5, z: -6, proto: 1, scaleMul: 1.05 },
-      // Deeper AADI Valley Banks
-      { x: -25, z: -32, proto: 1, scaleMul: 0.96 },
-      { x: 26, z: -34, proto: 0, scaleMul: 0.98 },
-      // VIRASAT Framing (6 trees)
-      { x: -52, z: -96, proto: 0, scaleMul: 1.1 },
+      // 2nd trees on each side (AADI left & right — medium quality leaves)
+      { x: -25, z: -32, proto: 0, scaleMul: 1.0 },
+      { x: 26, z: -34, proto: 0, scaleMul: 1.0 },
+      // Distant trees (VIRASAT & valley — lesser quality leaves)
+      { x: -52, z: -96, proto: 1, scaleMul: 1.1 },
       { x: -50, z: -136, proto: 1, scaleMul: 1.0 },
       { x: 56, z: -98, proto: 1, scaleMul: 1.08 },
-      { x: 58, z: -138, proto: 0, scaleMul: 1.02 },
-      { x: -34, z: -172, proto: 0, scaleMul: 0.95 },
+      { x: 58, z: -138, proto: 1, scaleMul: 1.02 },
+      { x: -34, z: -172, proto: 1, scaleMul: 0.95 },
       { x: 34, z: -172, proto: 1, scaleMul: 0.95 },
     ];
 
@@ -158,6 +179,7 @@ export class VegetationSystem {
       );
       branchesInst.castShadow = true;
       branchesInst.receiveShadow = true;
+      branchesInst.frustumCulled = false;
 
       const leavesInst = new THREE.InstancedMesh(
         proto.leafGeom,
@@ -166,6 +188,7 @@ export class VegetationSystem {
       );
       leavesInst.castShadow = false;
       leavesInst.receiveShadow = true;
+      leavesInst.frustumCulled = false;
 
       for (let i = 0; i < proto.matrices.length; i++) {
         branchesInst.setMatrixAt(i, proto.matrices[i]);
