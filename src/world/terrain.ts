@@ -99,7 +99,7 @@ function boxMask(
 export function getTerrainHeight(x: number, z: number): number {
   // Base valley rolling ground + left/right sculpted mountain walls
   const absX = Math.abs(x);
-  const valleyWidth = z < -158 && z > -265 ? 58 : 36;
+  const valleyWidth = z < -158 && z > -288 ? 86 : 36;
   const flankFactor = smoothstep(valleyWidth, valleyWidth + 68, absX);
 
   const rollingHills = (noise2(x * 0.025 + 11.2, z * 0.025 - 4.7) - 0.35) * 3.6;
@@ -135,16 +135,16 @@ export function getTerrainHeight(x: number, z: number): number {
     h = THREE.MathUtils.lerp(h, -1.35, riverCarve * zFade);
   }
 
-  // 4. VIRASAT West Kabaddi & Mallakhamb Terrace (x: -46..-12, z: -146..-86)
-  const virasatWestMask = boxMask(x, z, -46, -13, -146, -86, 5.5);
+  // 4. VIRASAT West Kabaddi, Mallakhamb & Outdoor Volleyball Terrace (x: -46..-13, z: -160..-86)
+  const virasatWestMask = boxMask(x, z, -46, -13, -160, -86, 5.5);
   h = THREE.MathUtils.lerp(h, 2.0, virasatWestMask);
 
   // 5. VIRASAT East Field Hockey & Pavilion Lawn (x: +12..+52, z: -152..-88)
   const virasatEastMask = boxMask(x, z, 13, 52, -152, -88, 5.5);
   h = THREE.MathUtils.lerp(h, 2.0, virasatEastMask);
 
-  // 6. UDAAN Stadium & Tunnel Approach Plateau (y = 4.2)
-  const udaanMask = boxMask(x, z, -52, 52, -258, -162, 10.0);
+  // 6. UDAAN Multi-Sport Championship Complex Plateau (y = 4.2)
+  const udaanMask = boxMask(x, z, -92, 92, -278, -162, 12.0);
   h = THREE.MathUtils.lerp(h, 4.2, udaanMask);
 
   // 7. VIJAY Sheer Basalt Sky-Peak (rises up to y = 30.8 beneath the y = 32 sky-arena)
@@ -194,10 +194,12 @@ export function isBuildableGrass(x: number, z: number): boolean {
   if (z >= -66 && z <= 36 && Math.abs(x) < 25 && x > -18) return false;
   // Exclude promenade walkway
   if (z < -6 && z > -164 && Math.abs(x - getPromenadeX(z)) < 4.2) return false;
-  // Exclude VIRASAT West Kabaddi terrace interior
-  if (z >= -146 && z <= -86 && x >= -45 && x <= -13) return false;
+  // Exclude VIRASAT West Kabaddi & Outdoor Volleyball terrace interior
+  if (z >= -160 && z <= -86 && x >= -45 && x <= -13) return false;
   // Exclude VIRASAT East Hockey pitch interior
   if (z >= -151 && z <= -89 && x >= 14 && x <= 51) return false;
+  // Exclude UDAAN Multi-Sport Championship Complex
+  if (z <= -164 && z >= -278 && Math.abs(x) <= 90) return false;
   // Exclude Bridge & river bank approaches
   if (z >= -96 && z <= -76 && Math.abs(x) < 12) return false;
   // Exclude UDAAN tunnel + stadium bowl

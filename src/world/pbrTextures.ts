@@ -637,6 +637,7 @@ export class LiveLedRibbon {
 }
 
 /**
+/**
  * Dynamic CanvasTexture for VIJAY Floating 3D Holographic Glass Monoliths.
  */
 export class HologramDisplay {
@@ -707,4 +708,299 @@ export class HologramDisplay {
   public dispose(): void {
     this.texture.dispose();
   }
+}
+
+/**
+ * Radial-mowed Cricket Oval PBR set: alternating concentric turf rings, 30-yard fielding oval,
+ * white boundary line, and 22-yard rolled terracotta-clay center pitch with crisp white creases.
+ */
+export function createCricketOvalPBR(size = 1024): PBRTextureSet {
+  const rand = mulberry32(202788);
+  const [albedoC, aCtx] = makeCanvas(size, size);
+  const [bumpC, bCtx] = makeCanvas(size, size);
+  const [roughC, rCtx] = makeCanvas(size, size);
+
+  const cx = size * 0.5;
+  const cy = size * 0.5;
+
+  aCtx.fillStyle = '#1b5e34';
+  aCtx.fillRect(0, 0, size, size);
+  bCtx.fillStyle = '#808080';
+  bCtx.fillRect(0, 0, size, size);
+  rCtx.fillStyle = '#e0e0e0';
+  rCtx.fillRect(0, 0, size, size);
+
+  // Concentric radial mowed grass rings
+  const ringCount = 14;
+  const maxR = size * 0.49;
+  for (let i = ringCount; i >= 1; i--) {
+    const r = (i / ringCount) * maxR;
+    aCtx.fillStyle = i % 2 === 0 ? '#1f6a3b' : '#185730';
+    aCtx.beginPath();
+    aCtx.arc(cx, cy, r, 0, Math.PI * 2);
+    aCtx.fill();
+  }
+
+  // Subtle turf grain
+  for (let i = 0; i < 6500; i++) {
+    const x = rand() * size;
+    const y = rand() * size;
+    aCtx.fillStyle = rand() > 0.5 ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.06)';
+    aCtx.fillRect(x, y, 2, 2);
+  }
+
+  // Outer boundary rope line
+  aCtx.strokeStyle = 'rgba(248, 250, 252, 0.94)';
+  aCtx.lineWidth = 6;
+  aCtx.beginPath();
+  aCtx.arc(cx, cy, size * 0.455, 0, Math.PI * 2);
+  aCtx.stroke();
+
+  // 30-yard fielding circle (dashed oval around pitch)
+  aCtx.save();
+  aCtx.strokeStyle = 'rgba(248, 250, 252, 0.86)';
+  aCtx.lineWidth = 4;
+  aCtx.setLineDash([12, 10]);
+  aCtx.beginPath();
+  aCtx.ellipse(cx, cy, size * 0.24, size * 0.29, 0, 0, Math.PI * 2);
+  aCtx.stroke();
+  aCtx.restore();
+
+  // Central 22-yard rolled terracotta-clay pitch square
+  const pitchW = size * 0.052;
+  const pitchH = size * 0.25;
+  const px = cx - pitchW * 0.5;
+  const py = cy - pitchH * 0.5;
+
+  aCtx.fillStyle = '#c59b6d';
+  aCtx.fillRect(px - 22, py - 8, pitchW + 44, pitchH + 16);
+  aCtx.fillStyle = '#d3aa7a';
+  aCtx.fillRect(px, py, pitchW, pitchH);
+  rCtx.fillStyle = '#c2c2c2';
+  rCtx.fillRect(px, py, pitchW, pitchH);
+
+  // Crisp white bowling, popping, and return creases
+  aCtx.strokeStyle = '#ffffff';
+  aCtx.lineWidth = 2.6;
+  const topStumpY = py + pitchH * 0.14;
+  const botStumpY = py + pitchH * 0.86;
+  const topPopY = topStumpY + pitchH * 0.075;
+  const botPopY = botStumpY - pitchH * 0.075;
+
+  // Bowling creases
+  aCtx.beginPath();
+  aCtx.moveTo(px + 4, topStumpY);
+  aCtx.lineTo(px + pitchW - 4, topStumpY);
+  aCtx.moveTo(px + 4, botStumpY);
+  aCtx.lineTo(px + pitchW - 4, botStumpY);
+  // Popping creases
+  aCtx.moveTo(px - 6, topPopY);
+  aCtx.lineTo(px + pitchW + 6, topPopY);
+  aCtx.moveTo(px - 6, botPopY);
+  aCtx.lineTo(px + pitchW + 6, botPopY);
+  // Return creases
+  aCtx.moveTo(px + 8, py + 4);
+  aCtx.lineTo(px + 8, topPopY);
+  aCtx.moveTo(px + pitchW - 8, py + 4);
+  aCtx.lineTo(px + pitchW - 8, topPopY);
+  aCtx.moveTo(px + 8, botPopY);
+  aCtx.lineTo(px + 8, py + pitchH - 4);
+  aCtx.moveTo(px + pitchW - 8, botPopY);
+  aCtx.lineTo(px + pitchW - 8, py + pitchH - 4);
+  aCtx.stroke();
+
+  return {
+    map: configureTexture(albedoC, 1, 1, true),
+    bumpMap: configureTexture(bumpC, 1, 1, false),
+    roughnessMap: configureTexture(roughC, 1, 1, false),
+  };
+}
+
+/**
+ * Floodlit Championship Basketball Court PBR:
+ * Two-tone Olympic Cobalt & Terracotta-Slate acrylic surface with 3-point arcs, keys, and center mark.
+ */
+export function createBasketballCourtPBR(size = 1024): PBRTextureSet {
+  const rand = mulberry32(202791);
+  const [albedoC, aCtx] = makeCanvas(size, size);
+  const [bumpC, bCtx] = makeCanvas(size, size);
+  const [roughC, rCtx] = makeCanvas(size, size);
+
+  // Outer Olympic Cobalt apron
+  aCtx.fillStyle = '#153a75';
+  aCtx.fillRect(0, 0, size, size);
+  bCtx.fillStyle = '#808080';
+  bCtx.fillRect(0, 0, size, size);
+  rCtx.fillStyle = '#929292'; // satin acrylic sheen
+  rCtx.fillRect(0, 0, size, size);
+
+  const padX = size * 0.1;
+  const padY = size * 0.08;
+  const cw = size - padX * 2;
+  const ch = size - padY * 2;
+
+  // Terracotta-Slate main court interior
+  aCtx.fillStyle = '#9e472d';
+  aCtx.fillRect(padX, padY, cw, ch);
+
+  // Subtle acrylic micro-texture
+  for (let i = 0; i < 4500; i++) {
+    const x = rand() * size;
+    const y = rand() * size;
+    aCtx.fillStyle = rand() > 0.5 ? 'rgba(255,255,255,0.025)' : 'rgba(0,0,0,0.03)';
+    aCtx.fillRect(x, y, 2, 2);
+  }
+
+  // Painted keys (Olympic Cobalt)
+  const keyW = cw * 0.3;
+  const keyH = ch * 0.19;
+  aCtx.fillStyle = '#19458c';
+  aCtx.fillRect(size * 0.5 - keyW * 0.5, padY, keyW, keyH);
+  aCtx.fillRect(size * 0.5 - keyW * 0.5, padY + ch - keyH, keyW, keyH);
+
+  // Crisp white FIBA lines
+  aCtx.strokeStyle = '#f8fafc';
+  aCtx.lineWidth = 6;
+  aCtx.strokeRect(padX, padY, cw, ch);
+
+  // Half-court line & center circle
+  aCtx.beginPath();
+  aCtx.moveTo(padX, size * 0.5);
+  aCtx.lineTo(padX + cw, size * 0.5);
+  aCtx.stroke();
+
+  aCtx.fillStyle = '#19458c';
+  aCtx.beginPath();
+  aCtx.arc(size * 0.5, size * 0.5, cw * 0.14, 0, Math.PI * 2);
+  aCtx.fill();
+  aCtx.stroke();
+
+  // Key outlines & free-throw circles
+  aCtx.strokeRect(size * 0.5 - keyW * 0.5, padY, keyW, keyH);
+  aCtx.strokeRect(size * 0.5 - keyW * 0.5, padY + ch - keyH, keyW, keyH);
+  aCtx.beginPath();
+  aCtx.arc(size * 0.5, padY + keyH, keyW * 0.5, 0, Math.PI * 2);
+  aCtx.stroke();
+  aCtx.beginPath();
+  aCtx.arc(size * 0.5, padY + ch - keyH, keyW * 0.5, 0, Math.PI * 2);
+  aCtx.stroke();
+
+  // 3-point arcs
+  const arcR = cw * 0.42;
+  aCtx.beginPath();
+  aCtx.arc(size * 0.5, padY + ch * 0.06, arcR, 0.14 * Math.PI, 0.86 * Math.PI);
+  aCtx.stroke();
+  aCtx.beginPath();
+  aCtx.arc(size * 0.5, padY + ch * 0.94, arcR, 1.14 * Math.PI, 1.86 * Math.PI);
+  aCtx.stroke();
+
+  // Center court monogram
+  aCtx.fillStyle = '#f4c44e';
+  aCtx.font = '700 26px "Syne", sans-serif';
+  aCtx.textAlign = 'center';
+  aCtx.fillText("URJA '27", size * 0.5, size * 0.5 + 9);
+
+  return {
+    map: configureTexture(albedoC, 1, 1, true),
+    bumpMap: configureTexture(bumpC, 1, 1, false),
+    roughnessMap: configureTexture(roughC, 1, 1, false),
+  };
+}
+
+/**
+ * Volleyball Court PBR: 'sand' (VIRASAT sunlit clay/sand) or 'synthetic' (UDAAN cobalt-amber).
+ */
+export function createVolleyballCourtPBR(
+  size = 512,
+  variant: 'sand' | 'synthetic' = 'synthetic'
+): PBRTextureSet {
+  const rand = mulberry32(variant === 'sand' ? 202751 : 202752);
+  const [albedoC, aCtx] = makeCanvas(size, size);
+  const [bumpC, bCtx] = makeCanvas(size, size);
+  const [roughC, rCtx] = makeCanvas(size, size);
+
+  aCtx.fillStyle = variant === 'sand' ? '#b88354' : '#184994';
+  aCtx.fillRect(0, 0, size, size);
+  bCtx.fillStyle = '#808080';
+  bCtx.fillRect(0, 0, size, size);
+  rCtx.fillStyle = variant === 'sand' ? '#eaeaea' : '#a4a4a4';
+  rCtx.fillRect(0, 0, size, size);
+
+  const padX = size * 0.14;
+  const padY = size * 0.1;
+  const cw = size - padX * 2;
+  const ch = size - padY * 2;
+
+  aCtx.fillStyle = variant === 'sand' ? '#cc9765' : '#cf762b';
+  aCtx.fillRect(padX, padY, cw, ch);
+
+  for (let i = 0; i < 3200; i++) {
+    const x = rand() * size;
+    const y = rand() * size;
+    aCtx.fillStyle = rand() > 0.5 ? 'rgba(255,255,255,0.045)' : 'rgba(0,0,0,0.055)';
+    aCtx.fillRect(x, y, 2, 2);
+    const bv = (118 + rand() * 32) | 0;
+    bCtx.fillStyle = `rgb(${bv},${bv},${bv})`;
+    bCtx.fillRect(x, y, 2, 2);
+  }
+
+  // Crisp boundary, center line, and 3m attack lines
+  aCtx.strokeStyle = '#ffffff';
+  aCtx.lineWidth = 4.5;
+  aCtx.strokeRect(padX, padY, cw, ch);
+
+  const midY = size * 0.5;
+  const attackOff = ch * 0.167;
+  aCtx.beginPath();
+  aCtx.moveTo(padX, midY);
+  aCtx.lineTo(padX + cw, midY);
+  aCtx.moveTo(padX, midY - attackOff);
+  aCtx.lineTo(padX + cw, midY - attackOff);
+  aCtx.moveTo(padX, midY + attackOff);
+  aCtx.lineTo(padX + cw, midY + attackOff);
+  aCtx.stroke();
+
+  return {
+    map: configureTexture(albedoC, 1, 1, true),
+    bumpMap: configureTexture(bumpC, 1, 1, false),
+    roughnessMap: configureTexture(roughC, 1, 1, false),
+  };
+}
+
+/**
+ * Woven Volleyball Net Texture with white top/bottom tape bands & dark mesh grid.
+ */
+export function createVolleyballNetTexture(size = 256): THREE.CanvasTexture {
+  const [canvas, ctx] = makeCanvas(size, size);
+  ctx.clearRect(0, 0, size, size);
+
+  // Top & bottom white canvas tape bands
+  ctx.fillStyle = '#f8fafc';
+  ctx.fillRect(0, 0, size, 26);
+  ctx.fillRect(0, size - 16, size, 16);
+
+  // Woven nylon mesh
+  ctx.strokeStyle = 'rgba(235, 240, 248, 0.85)';
+  ctx.lineWidth = 3;
+  const step = 16;
+  for (let x = 0; x <= size; x += step) {
+    ctx.beginPath();
+    ctx.moveTo(x, 26);
+    ctx.lineTo(x, size - 16);
+    ctx.stroke();
+  }
+  for (let y = 26; y <= size - 16; y += step) {
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.lineTo(size, y);
+    ctx.stroke();
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.ClampToEdgeWrapping;
+  tex.repeat.set(4, 1);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  return tex;
 }

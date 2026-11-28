@@ -3,6 +3,8 @@ import {
   createHockeyPitchTexture,
   createKabaddiCourtTexture,
   createSandstonePBR,
+  createVolleyballCourtPBR,
+  createVolleyballNetTexture,
 } from '../pbrTextures';
 import { getTerrainHeight } from '../terrain';
 
@@ -31,6 +33,8 @@ export function buildVirasatRealm(): VirasatRealmHandle {
   const sandstone = createSandstonePBR(512, 2, 2);
   const kabaddiTex = createKabaddiCourtTexture(1024);
   const hockeyTex = createHockeyPitchTexture(1024);
+  const sandVbTex = createVolleyballCourtPBR(512, 'sand');
+  const vbNetTex = createVolleyballNetTexture(256);
   disposables.push(
     sandstone.map,
     sandstone.bumpMap,
@@ -40,7 +44,11 @@ export function buildVirasatRealm(): VirasatRealmHandle {
     kabaddiTex.roughnessMap,
     hockeyTex.map,
     hockeyTex.bumpMap,
-    hockeyTex.roughnessMap
+    hockeyTex.roughnessMap,
+    sandVbTex.map,
+    sandVbTex.bumpMap,
+    sandVbTex.roughnessMap,
+    vbNetTex
   );
 
   const stoneMat = track(
@@ -329,6 +337,76 @@ export function buildVirasatRealm(): VirasatRealmHandle {
     mono.add(crownBand);
 
     legendsGroup.add(mono);
+  }
+
+  // 5. Sunlit Clay/Sand Outdoor Volleyball Court (West Terrace North: x = -29, z = -149)
+  const vbGroup = new THREE.Group();
+  vbGroup.position.set(-29, 2.04, -149);
+  group.add(vbGroup);
+
+  const vbPad = new THREE.Mesh(track(new THREE.BoxGeometry(15.5, 0.3, 24.5)), stoneMat);
+  vbPad.position.y = -0.1;
+  vbPad.receiveShadow = true;
+  vbGroup.add(vbPad);
+
+  const vbFloorMat = track(
+    new THREE.MeshStandardMaterial({
+      map: sandVbTex.map,
+      bumpMap: sandVbTex.bumpMap,
+      bumpScale: 0.04,
+      roughnessMap: sandVbTex.roughnessMap,
+      roughness: 0.9,
+    })
+  );
+  const vbFloor = new THREE.Mesh(track(new THREE.PlaneGeometry(13.5, 22.0)), vbFloorMat);
+  vbFloor.rotation.x = -Math.PI / 2;
+  vbFloor.position.y = 0.06;
+  vbFloor.receiveShadow = true;
+  vbGroup.add(vbFloor);
+
+  // Brushed steel net posts with padded guards + woven net + red/white antennas
+  const steelPostMat = track(new THREE.MeshStandardMaterial({ color: '#cbd5e1', metalness: 0.85, roughness: 0.25 }));
+  const guardMat = track(new THREE.MeshStandardMaterial({ color: '#1e3a6d', roughness: 0.65 }));
+  const antennaMat = track(new THREE.MeshStandardMaterial({ color: '#ef4444', roughness: 0.4 }));
+  for (const sx of [-5.2, 5.2]) {
+    const post = new THREE.Mesh(track(new THREE.CylinderGeometry(0.07, 0.07, 2.55, 10)), steelPostMat);
+    post.position.set(sx, 1.3, 0);
+    post.castShadow = true;
+    vbGroup.add(post);
+
+    const guard = new THREE.Mesh(track(new THREE.CylinderGeometry(0.13, 0.13, 1.65, 10)), guardMat);
+    guard.position.set(sx, 0.9, 0);
+    vbGroup.add(guard);
+
+    const ant = new THREE.Mesh(track(new THREE.CylinderGeometry(0.025, 0.025, 1.8, 6)), antennaMat);
+    ant.position.set(sx * 0.9, 2.35, 0);
+    vbGroup.add(ant);
+  }
+
+  const vbNetMat = track(
+    new THREE.MeshStandardMaterial({
+      map: vbNetTex,
+      transparent: true,
+      alphaTest: 0.2,
+      side: THREE.DoubleSide,
+      roughness: 0.6,
+    })
+  );
+  const vbNet = new THREE.Mesh(track(new THREE.PlaneGeometry(9.6, 1.05)), vbNetMat);
+  vbNet.position.set(0, 2.0, 0);
+  vbGroup.add(vbNet);
+
+  // Elevated wooden referee stand + timber player benches
+  const refStand = new THREE.Mesh(track(new THREE.BoxGeometry(0.9, 1.9, 0.9)), teakMat);
+  refStand.position.set(-6.1, 0.98, 0.6);
+  refStand.castShadow = true;
+  vbGroup.add(refStand);
+
+  for (const bz of [-5.5, 5.5]) {
+    const bench = new THREE.Mesh(track(new THREE.BoxGeometry(0.65, 0.48, 4.6)), teakMat);
+    bench.position.set(6.4, 0.28, bz);
+    bench.castShadow = true;
+    vbGroup.add(bench);
   }
 
   const update = (elapsed: number): void => {

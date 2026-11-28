@@ -9,6 +9,7 @@ import { AtmosphereSystem } from './atmosphere';
 import { CinemaCameraRig, ProjectedAnchor } from './cameraRig';
 import { NatureSystem } from './nature';
 import { createValleyTerrain } from './terrain';
+import { VegetationSystem } from './vegetation';
 import { buildAadiRealm } from './realms/buildAadi';
 import { buildVirasatRealm } from './realms/buildVirasat';
 import { buildUdaanRealm } from './realms/buildUdaan';
@@ -76,6 +77,7 @@ export class WorldEngine {
   private readonly atmosphere: AtmosphereSystem;
   private readonly terrain: THREE.Mesh;
   private readonly nature: NatureSystem;
+  private readonly vegetation: VegetationSystem;
   private readonly aadi: ReturnType<typeof buildAadiRealm>;
   private readonly virasat: ReturnType<typeof buildVirasatRealm>;
   private readonly udaan: ReturnType<typeof buildUdaanRealm>;
@@ -113,13 +115,15 @@ export class WorldEngine {
 
     this.scene = new THREE.Scene();
     this.cameraRig = new CinemaCameraRig(width / height);
+    this.cameraRig.resize(width, height);
     this.atmosphere = new AtmosphereSystem(this.scene, this.renderer);
 
     this.terrain = createValleyTerrain();
     this.scene.add(this.terrain);
 
     this.nature = new NatureSystem();
-    this.scene.add(this.nature.group);
+    this.vegetation = new VegetationSystem();
+    this.scene.add(this.nature.group, this.vegetation.group);
 
     this.aadi = buildAadiRealm();
     this.virasat = buildVirasatRealm();
@@ -131,7 +135,7 @@ export class WorldEngine {
     this.composer = new EffectComposer(this.renderer);
     this.composer.addPass(new RenderPass(this.scene, this.cameraRig.camera));
 
-    this.bloomPass = new UnrealBloomPass(new THREE.Vector2(width, height), 0.42, 0.55, 0.82);
+    this.bloomPass = new UnrealBloomPass(new THREE.Vector2(width, height), 0.32, 0.5, 0.88);
     this.composer.addPass(this.bloomPass);
 
     this.composer.addPass(new OutputPass());
@@ -168,6 +172,10 @@ export class WorldEngine {
     this.cameraRig.setFocusedRealm(realm);
   }
 
+  public setEditorialMode(active: boolean, isMobile: boolean): void {
+    this.cameraRig.setEditorialMode(active, isMobile);
+  }
+
   public syncScoreboard(
     ledHeadline: string,
     leaders: Array<{ name: string; college: string; points: number }>,
@@ -188,7 +196,7 @@ export class WorldEngine {
     this.renderer.setSize(width, height);
     this.composer.setSize(width, height);
     this.bloomPass.setSize(width, height);
-    this.cameraRig.resize(width / height);
+    this.cameraRig.resize(width, height);
   };
 
   private animate = (): void => {
@@ -200,10 +208,22 @@ export class WorldEngine {
 
     const progress = this.cameraRig.update(delta, elapsed);
 
-    // Keep daylight crisp (high bloom threshold) and ignite radiant bloom in twilight/night
+    // Calibrated ACES Filmic exposure per era (1.06 dawn -> 0.98 afternoon -> 1.12 twilight -> 1.20 night)
+    let exposure = 1.06;
+    if (progress < 0.33) {
+      exposure = THREE.MathUtils.lerp(1.06, 0.98, progress / 0.33);
+    } else if (progress < 0.66) {
+      exposure = THREE.MathUtils.lerp(0.98, 1.12, (progress - 0.33) / 0.33);
+    } else {
+      exposure = THREE.MathUtils.lerp(1.12, 1.2, (progress - 0.66) / 0.34);
+    }
+    this.renderer.toneMappingExposure = exposure;
+
+    // Refined bloom strictly kissing sun water-glints, fire, floodlights, LEDs & VIJAY accents
     const nightWeight = THREE.MathUtils.smoothstep(progress, 0.48, 0.72);
-    this.bloomPass.threshold = THREE.MathUtils.lerp(1.06, 0.85, nightWeight);
-    this.bloomPass.strength = THREE.MathUtils.lerp(0.28, 0.45, nightWeight);
+    this.bloomPass.threshold = THREE.MathUtils.lerp(0.92, 0.86, nightWeight);
+    this.bloomPass.strength = THREE.MathUtils.lerp(0.28, 0.36, nightWeight);
+    this.bloomPass.radius = 0.5;
 
     // Velocity-sensitive micro-chromatic-aberration <= 0.0018
     const targetChromatic = Math.min(0.0018, 0.00035 + Math.abs(this.scrollVelocity) * 0.00004);
@@ -218,6 +238,7 @@ export class WorldEngine {
     this.atmosphere.update(delta, elapsed, this.cameraRig.camera, this.isValleyMap);
 
     this.nature.update(elapsed, progress);
+    this.vegetation.update(elapsed, progress);
     this.aadi.update(elapsed);
     this.virasat.update(elapsed);
     this.udaan.update(delta, elapsed);
@@ -242,6 +263,7 @@ export class WorldEngine {
     this.virasat.dispose();
     this.udaan.dispose();
     this.vijay.dispose();
+    this.vegetation.dispose();
     this.nature.dispose();
     this.atmosphere.dispose();
     this.terrain.geometry.dispose();

@@ -6,8 +6,9 @@ import { ProjectedAnchor } from './world/cameraRig';
 import { WorldEngine } from './world/WorldEngine';
 import { UrjaProvider, useUrja } from './context/UrjaStore';
 import { CinemaHud } from './components/CinemaHud';
+import { EditorialColumn } from './components/EditorialColumn';
 import { HotspotLayer } from './components/HotspotLayer';
-import { SpatialDrawer } from './components/SpatialDrawer';
+import { LandingStage } from './components/LandingStage';
 import { ToastBar } from './components/ToastBar';
 
 const LivingValleyExperience: React.FC = () => {
@@ -31,12 +32,13 @@ const LivingValleyExperience: React.FC = () => {
   });
 
   const [progress, setProgress] = useState(0);
-  const [drawerRealm, setDrawerRealm] = useState<RealmId | null>(null);
-  const [drawerTab, setDrawerTab] = useState<string | undefined>(undefined);
   const [isValleyMap, setIsValleyMap] = useState(false);
   const [isAutoFlight, setIsAutoFlight] = useState(false);
   const [isAudioOn, setIsAudioOn] = useState(false);
-  const [showIntroMark, setShowIntroMark] = useState(true);
+  const [hideText, setHideText] = useState(false);
+  const [vijayTab, setVijayTab] = useState<'predict' | 'checkin' | 'points' | 'goodies' | 'app' | undefined>(
+    undefined
+  );
 
   const dragStateRef = useRef<{ active: boolean; lastX: number; lastY: number }>({
     active: false,
@@ -56,11 +58,16 @@ const LivingValleyExperience: React.FC = () => {
     audioEngine.setRealm(activeRealm.id);
   }, [activeRealm.id]);
 
-  // Dissolve opening serif mark smoothly after 0.65s
+  // Sync camera frustum offset so 3D focal points center in open left 60% (desktop) or upper 42vh (mobile)
   useEffect(() => {
-    const timer = window.setTimeout(() => setShowIntroMark(false), 650);
-    return () => window.clearTimeout(timer);
-  }, []);
+    const updateOffset = () => {
+      const isMobile = window.innerWidth < 1024;
+      engineRef.current?.setEditorialMode(!hideText && !isValleyMap, isMobile);
+    };
+    updateOffset();
+    window.addEventListener('resize', updateOffset);
+    return () => window.removeEventListener('resize', updateOffset);
+  }, [hideText, isValleyMap]);
 
   // Project 3D anchors directly to DOM element transforms at 60fps
   const handleAnchorsUpdate = useCallback((anchors: ProjectedAnchor[]) => {
@@ -95,7 +102,7 @@ const LivingValleyExperience: React.FC = () => {
       smoothWheel: true,
       lerp: 0.085,
       wheelMultiplier: 0.9,
-      touchMultiplier: 1.4,
+      touchMultiplier: 1.35,
     });
     lenisRef.current = lenis;
 
@@ -135,14 +142,10 @@ const LivingValleyExperience: React.FC = () => {
     });
   }, [ledHeadline, leaderboard, featuredScoreSummary, points, userRank, pass]);
 
-  // Sync Valley Map & Drawer Dolly Focus to CameraRig
+  // Sync Valley Map to CameraRig
   useEffect(() => {
     engineRef.current?.setValleyMap(isValleyMap);
   }, [isValleyMap]);
-
-  useEffect(() => {
-    engineRef.current?.setFocusedRealm(drawerRealm);
-  }, [drawerRealm]);
 
   // Stop Lenis background page scroll while Valley Map is active so drag/wheel stays inside map
   useEffect(() => {
@@ -167,7 +170,10 @@ const LivingValleyExperience: React.FC = () => {
       const dt = Math.min((now - lastTime) / 1000, 0.05);
       lastTime = now;
       const lenis = lenisRef.current;
-      const limit = Math.max(1, lenis?.limit || document.documentElement.scrollHeight - window.innerHeight);
+      const limit = Math.max(
+        1,
+        lenis?.limit || document.documentElement.scrollHeight - window.innerHeight
+      );
       const currentScroll = lenis?.targetScroll ?? window.scrollY;
       const nextY = currentScroll + limit * 0.032 * dt;
 
@@ -200,61 +206,53 @@ const LivingValleyExperience: React.FC = () => {
     };
   }, [isAutoFlight, isValleyMap]);
 
-  const jumpToRealm = useCallback((realmId: RealmId) => {
-    const meta = REALMS.find((r) => r.id === realmId);
-    if (!meta) return;
+  const jumpToRealm = useCallback((realmId: RealmId, subTarget?: string) => {
     audioEngine.playClick(520);
     setIsValleyMap(false);
     setIsAutoFlight(false);
+    setHideText(false);
+
+    if (realmId === 'vijay' && subTarget === 'points') {
+      setVijayTab('points');
+    }
+
+    const scrollTargetEl =
+      subTarget === 'pass'
+        ? document.getElementById('section-aadi-pass')
+        : subTarget === 'points'
+        ? document.getElementById('section-vijay-points')
+        : document.getElementById(`chapter-${realmId}`);
 
     const lenis = lenisRef.current;
-    if (lenis) {
+    if (scrollTargetEl && lenis) {
+      lenis.dimensions.resize();
+      lenis.start();
+      const top =
+        scrollTargetEl.getBoundingClientRect().top + window.scrollY - (window.innerWidth >= 1024 ? 72 : 420);
+      lenis.scrollTo(Math.max(0, top), { duration: 1.25, force: true });
+      return;
+    }
+
+    const meta = REALMS.find((r) => r.id === realmId);
+    if (meta && lenis) {
       lenis.dimensions.resize();
       const limit = Math.max(1, lenis.limit);
       lenis.start();
-      lenis.scrollTo(meta.progress * limit, { duration: 1.3, force: true });
-    } else {
-      const limit = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
-      window.scrollTo({ top: meta.progress * limit, behavior: 'smooth' });
+      lenis.scrollTo(meta.progress * limit, { duration: 1.25, force: true });
     }
   }, []);
 
-  const openDrawer = useCallback(
-    (realmId: RealmId, tab?: string) => {
-      audioEngine.playClick(580);
-      setIsAutoFlight(false);
-      setIsValleyMap(false);
-      setDrawerTab(tab);
-      setDrawerRealm(realmId);
-      const meta = REALMS.find((r) => r.id === realmId);
-      const lenis = lenisRef.current;
-      if (meta && lenis) {
-        lenis.dimensions.resize();
-        const limit = Math.max(1, lenis.limit);
-        lenis.start();
-        lenis.scrollTo(meta.progress * limit, { duration: 1.1, force: true });
-      }
-    },
-    []
-  );
-
-  const handleHotspotOrBeaconClick = useCallback(
-    (realmId: RealmId) => {
-      if (isValleyMap) {
-        jumpToRealm(realmId);
-      } else {
-        openDrawer(realmId);
-      }
-    },
-    [isValleyMap, jumpToRealm, openDrawer]
-  );
+  const handleToggleAudio = useCallback(() => {
+    const next = audioEngine.toggle();
+    setIsAudioOn(next);
+  }, []);
 
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
     const nx = (e.clientX / window.innerWidth) * 2 - 1;
     const ny = (e.clientY / window.innerHeight) * 2 - 1;
     engineRef.current?.setMouseParallax(nx, ny);
 
-    if (dragStateRef.current.active && isValleyMap) {
+    if (isValleyMap && dragStateRef.current.active) {
       const dx = e.clientX - dragStateRef.current.lastX;
       const dy = e.clientY - dragStateRef.current.lastY;
       dragStateRef.current.lastX = e.clientX;
@@ -272,81 +270,98 @@ const LivingValleyExperience: React.FC = () => {
     dragStateRef.current.active = false;
   };
 
-  return (
-    <div className="relative bg-[#060A14]">
-      {/* Invisible Virtual Scroll Spacer feeding Lenis 0.0 -> 1.0 flight timeline */}
-      <div className="pointer-events-none h-[700vh] w-full" aria-hidden="true" />
+  const showEditorialColumn = !hideText && !isValleyMap;
 
-      {/* Fixed Full-Screen 100vw x 100vh Real-Time 3D Living Valley World */}
+  return (
+    <div
+      className="relative min-h-screen w-full"
+      onPointerMove={handlePointerMove}
+      onPointerDown={handlePointerDown}
+      onPointerUp={handlePointerUp}
+      onPointerCancel={handlePointerUp}
+    >
+      {/* Fixed 100vw x 100vh Real-Time 3D Living Valley Viewport */}
       <div
         ref={canvasHostRef}
-        onPointerMove={handlePointerMove}
-        onPointerDown={handlePointerDown}
-        onPointerUp={handlePointerUp}
-        onPointerLeave={handlePointerUp}
-        className={`fixed inset-0 z-10 h-screen w-screen overflow-hidden ${
-          isValleyMap ? 'cursor-grab active:cursor-grabbing' : 'cursor-default'
-        }`}
+        className={`fixed inset-0 z-0 ${isValleyMap ? 'cursor-grab active:cursor-grabbing' : ''}`}
       />
 
-      {/* Projected 3D Landmark Hotspots & Valley Map Beacons */}
-      <HotspotLayer
-        pinRefs={pinRefs}
+      {/* Stage 0 Front-and-Center Official URJA '27 Logo Vista */}
+      <LandingStage
+        progress={progress}
         isValleyMap={isValleyMap}
-        drawerOpen={Boolean(drawerRealm)}
-        showIntroMark={showIntroMark}
-        onSelectRealm={handleHotspotOrBeaconClick}
+        onStartAutoFlight={() => {
+          audioEngine.playClick(540);
+          setIsValleyMap(false);
+          setIsAutoFlight(true);
+        }}
       />
 
-      {/* Minimal Cinema Film HUD */}
+      {/* 3D Valley Map Beacons / Full-Screen 3D Hotspot Pins */}
+      <HotspotLayer
+        isValleyMap={isValleyMap}
+        drawerOpen={showEditorialColumn && progress >= 0.06}
+        showIntroMark={progress < 0.06 && !isValleyMap}
+        pinRefs={pinRefs}
+        onSelectRealm={(realmId) => jumpToRealm(realmId)}
+      />
+
+      {/* Top Architectural Cinema HUD */}
       <CinemaHud
         activeRealm={activeRealm}
         progress={progress}
         isValleyMap={isValleyMap}
         isAutoFlight={isAutoFlight}
         isAudioOn={isAudioOn}
-        drawerOpen={Boolean(drawerRealm)}
-        showIntroMark={showIntroMark}
+        hideText={hideText}
+        onToggleHideText={() => {
+          audioEngine.playClick(480);
+          setHideText((v) => !v);
+        }}
         onToggleValleyMap={() => {
           audioEngine.playClick(500);
-          setDrawerRealm(null);
           setIsAutoFlight(false);
           setIsValleyMap((v) => !v);
         }}
         onToggleAutoFlight={() => {
           audioEngine.playClick(540);
-          setDrawerRealm(null);
           setIsValleyMap(false);
-          setIsAutoFlight((f) => !f);
+          setIsAutoFlight((v) => !v);
         }}
-        onToggleAudio={() => {
-          const next = audioEngine.toggle();
-          setIsAudioOn(next);
-        }}
+        onToggleAudio={handleToggleAudio}
         onJumpToRealm={jumpToRealm}
-        onOpenDrawer={openDrawer}
       />
 
-      {/* Spatial Slide-Over Command Drawer (keeps 3D world visible beside it) */}
-      <SpatialDrawer
-        realmId={drawerRealm}
-        activeTab={drawerTab}
-        onClose={() => {
-          audioEngine.playClick(420);
-          setDrawerRealm(null);
-        }}
-        onSwitchRealm={(r, t) => openDrawer(r, t)}
+      {/* Single-Scroll Synchronized Editorial Column (Desktop Right 40%, Mobile Below 42vh) */}
+      <EditorialColumn
+        visible={showEditorialColumn}
+        vijayRequestedTab={vijayTab}
+        onToggleFull3D={() => setHideText(true)}
       />
 
+      {/* Floating [ SHOW TEXT ] Pill when in Full-Screen 3D Mode */}
+      {hideText && !isValleyMap && (
+        <button
+          type="button"
+          onClick={() => setHideText(false)}
+          className="arch-btn font-mono-tabular fixed right-5 bottom-6 z-30 border border-[#E2C074]/60 bg-[#090B10]/85 px-4 py-2 text-[10px] font-semibold tracking-[0.16em] text-[#E2C074] backdrop-blur-md hover:bg-[#E2C074] hover:text-[#090B10]"
+        >
+          [ SHOW EDITORIAL ]
+        </button>
+      )}
+
+      {/* Sleek Spatial Toasts */}
       <ToastBar />
     </div>
   );
 };
 
-export default function App() {
+export function App() {
   return (
     <UrjaProvider>
       <LivingValleyExperience />
     </UrjaProvider>
   );
 }
+
+export default App;

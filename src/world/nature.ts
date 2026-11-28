@@ -73,7 +73,6 @@ export class NatureSystem {
   public readonly group = new THREE.Group();
   private readonly grassMesh: THREE.InstancedMesh;
   private readonly grassUniforms = { uTime: { value: 0 }, uWindStrength: { value: 1.0 } };
-  private readonly treeCanopyMat: THREE.MeshStandardMaterial;
   private readonly cloudMeshes: Array<{ sprite: THREE.Sprite; baseX: number; speed: number; amp: number }> = [];
   private readonly cloudTexture: THREE.CanvasTexture;
   private readonly emberPoints: THREE.Points;
@@ -183,73 +182,7 @@ export class NatureSystem {
     }
     this.group.add(this.grassMesh);
 
-    // 2. Sculpted Valley Cypress & Banyan-Inspired Trees (Instanced)
-    const trunkGeom = new THREE.CylinderGeometry(0.18, 0.42, 4.4, 7);
-    trunkGeom.translate(0, 2.2, 0);
-    const trunkMat = new THREE.MeshStandardMaterial({ color: '#4d3525', roughness: 0.92 });
-    const canopyGeom = new THREE.IcosahedronGeometry(2.1, 1);
-    canopyGeom.scale(1.15, 0.92, 1.15);
-    this.treeCanopyMat = new THREE.MeshStandardMaterial({
-      color: '#34582a',
-      roughness: 0.84,
-      flatShading: true,
-    });
-    this.disposables.push(trunkGeom, trunkMat, canopyGeom, this.treeCanopyMat);
-
-    const maxTrees = 120;
-    const trunks = new THREE.InstancedMesh(trunkGeom, trunkMat, maxTrees);
-    const canopies = new THREE.InstancedMesh(canopyGeom, this.treeCanopyMat, maxTrees * 2);
-    trunks.castShadow = true;
-    trunks.receiveShadow = true;
-    canopies.castShadow = true;
-    canopies.receiveShadow = true;
-
-    let treeIdx = 0;
-    let tAttempts = 0;
-    while (treeIdx < maxTrees && tAttempts < 3000) {
-      tAttempts++;
-      const z = -255 + rand() * 290;
-      const side = rand() > 0.5 ? 1 : -1;
-      const x = side * (22 + rand() * 68);
-      if (!isBuildableGrass(x, z)) continue;
-      // Keep central flight corridor open for camera sightlines
-      if (Math.abs(x) < 19 && z > -170) continue;
-
-      const y = getTerrainHeight(x, z) - 0.15;
-      const s = 0.85 + rand() * 1.15;
-
-      dummy.position.set(x, y, z);
-      dummy.rotation.set((rand() - 0.5) * 0.08, rand() * Math.PI * 2, (rand() - 0.5) * 0.08);
-      dummy.scale.set(s, s, s);
-      dummy.updateMatrix();
-      trunks.setMatrixAt(treeIdx, dummy.matrix);
-
-      // Lower wide canopy
-      dummy.position.set(x, y + 4.1 * s, z);
-      dummy.scale.set(s * 1.15, s * 0.78, s * 1.15);
-      dummy.updateMatrix();
-      canopies.setMatrixAt(treeIdx * 2, dummy.matrix);
-
-      // Upper crown cluster
-      dummy.position.set(x + (rand() - 0.5) * 0.9 * s, y + 5.5 * s, z + (rand() - 0.5) * 0.9 * s);
-      dummy.scale.set(s * 0.82, s * 0.95, s * 0.82);
-      dummy.updateMatrix();
-      canopies.setMatrixAt(treeIdx * 2 + 1, dummy.matrix);
-
-      tintColor.setHSL(0.28 + (rand() - 0.5) * 0.05, 0.42, 0.24 + rand() * 0.1);
-      canopies.setColorAt(treeIdx * 2, tintColor);
-      canopies.setColorAt(treeIdx * 2 + 1, tintColor.clone().offsetHSL(0, 0, 0.04));
-
-      treeIdx++;
-    }
-    trunks.count = treeIdx;
-    canopies.count = treeIdx * 2;
-    trunks.instanceMatrix.needsUpdate = true;
-    canopies.instanceMatrix.needsUpdate = true;
-    if (canopies.instanceColor) canopies.instanceColor.needsUpdate = true;
-    this.group.add(trunks, canopies);
-
-    // 3. Volumetric Drifting Cloud Layers (Valley peaks + Cloud-Piercing VIJAY Deck)
+    // 2. Volumetric Drifting Cloud Layers (Valley peaks + Cloud-Piercing VIJAY Deck)
     this.cloudTexture = createCloudBillboardTexture(256);
     this.disposables.push(this.cloudTexture);
 

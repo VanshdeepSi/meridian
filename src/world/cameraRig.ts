@@ -26,9 +26,10 @@ const FLIGHT_KEYS: Keyframe[] = [
   { t: 0.44, pos: [7.0, 5.4, -128], look: [1.5, 3.6, -158], fov: 48 },
   { t: 0.52, pos: [0, 6.8, -156], look: [0, 6.6, -195], fov: 50 },
   { t: 0.58, pos: [0, 6.7, -176], look: [0, 6.6, -222], fov: 58 },
-  { t: 0.65, pos: [0, 8.6, -194], look: [0, 7.4, -228], fov: 55 },
-  { t: 0.72, pos: [17.5, 16.5, -214], look: [0, 6.4, -224], fov: 50 },
-  { t: 0.78, pos: [6.0, 29.8, -228], look: [0, 31.5, -278], fov: 50 },
+  { t: 0.64, pos: [0, 9.2, -196], look: [0, 7.2, -224], fov: 54 },
+  { t: 0.70, pos: [26.0, 20.5, -212], look: [16.0, 5.4, -220], fov: 52 },
+  { t: 0.75, pos: [-18.0, 22.0, -238], look: [-24.0, 5.5, -224], fov: 51 },
+  { t: 0.80, pos: [6.0, 30.2, -236], look: [0, 31.8, -282], fov: 50 },
   { t: 0.84, pos: [2.0, 36.2, -264], look: [0, 35.5, -312], fov: 49 },
   { t: 0.91, pos: [-5.5, 37.2, -286], look: [0, 35.4, -315], fov: 48 },
   { t: 1.0, pos: [0, 37.2, -294], look: [0, 35.6, -316], fov: 47 },
@@ -63,6 +64,13 @@ export class CinemaCameraRig {
   private focusedRealm: RealmId | null = null;
   private focusBlend = 0;
   private activeFocusShot = DRAWER_FOCUS_SHOTS.aadi;
+
+  private editorialActive = false;
+  private isMobileViewport = false;
+  private viewOffsetX = 0;
+  private viewOffsetY = 0;
+  private viewportWidth = 1440;
+  private viewportHeight = 900;
 
   private readonly tempPos = new THREE.Vector3();
   private readonly tempLook = new THREE.Vector3();
@@ -120,8 +128,15 @@ export class CinemaCameraRig {
     }
   }
 
-  public resize(aspect: number): void {
-    this.camera.aspect = aspect;
+  public setEditorialMode(active: boolean, isMobile: boolean): void {
+    this.editorialActive = active;
+    this.isMobileViewport = isMobile;
+  }
+
+  public resize(width: number, height: number): void {
+    this.viewportWidth = Math.max(1, width);
+    this.viewportHeight = Math.max(1, height);
+    this.camera.aspect = this.viewportWidth / this.viewportHeight;
     this.camera.updateProjectionMatrix();
   }
 
@@ -192,6 +207,34 @@ export class CinemaCameraRig {
 
     this.camera.position.copy(this.tempPos);
     this.camera.lookAt(this.tempLook);
+
+    // Smoothly shift 3D camera frustum via setViewOffset so landmarks center in the open left 60% viewport
+    const showOffset = this.editorialActive && !this.isValleyMap && this.currentProgress >= 0.055;
+    const targetOX = showOffset && !this.isMobileViewport ? this.viewportWidth * 0.19 : 0;
+    const targetOY = showOffset && this.isMobileViewport ? this.viewportHeight * 0.22 : 0;
+    const prevOX = this.viewOffsetX;
+    const prevOY = this.viewOffsetY;
+    this.viewOffsetX = THREE.MathUtils.lerp(this.viewOffsetX, targetOX, 1 - Math.exp(-dt * 5.0));
+    this.viewOffsetY = THREE.MathUtils.lerp(this.viewOffsetY, targetOY, 1 - Math.exp(-dt * 5.0));
+    if (
+      Math.abs(this.viewOffsetX) > 0.5 ||
+      Math.abs(this.viewOffsetY) > 0.5 ||
+      Math.abs(prevOX) > 0.5 ||
+      Math.abs(prevOY) > 0.5
+    ) {
+      if (Math.abs(this.viewOffsetX) <= 0.5 && Math.abs(this.viewOffsetY) <= 0.5) {
+        this.camera.clearViewOffset();
+      } else {
+        this.camera.setViewOffset(
+          this.viewportWidth,
+          this.viewportHeight,
+          this.viewOffsetX,
+          this.viewOffsetY,
+          this.viewportWidth,
+          this.viewportHeight
+        );
+      }
+    }
 
     const targetFov = THREE.MathUtils.lerp(this.sampleFov(this.currentProgress), 52, this.mapBlend);
     if (Math.abs(this.camera.fov - targetFov) > 0.02) {
