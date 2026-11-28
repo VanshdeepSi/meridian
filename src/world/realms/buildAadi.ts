@@ -1,0 +1,538 @@
+import * as THREE from 'three';
+import { createAkharaClayPBR, createSandstonePBR } from '../pbrTextures';
+import { getPromenadeX, getTerrainHeight } from '../terrain';
+
+export interface AadiRealmHandle {
+  group: THREE.Group;
+  update: (elapsed: number) => void;
+  dispose: () => void;
+}
+
+function createChessPieceGeometry(kind: 'king' | 'queen' | 'rook' | 'knight'): THREE.BufferGeometry {
+  const pts: THREE.Vector2[] = [];
+  if (kind === 'king') {
+    pts.push(
+      new THREE.Vector2(0.0, 0.0),
+      new THREE.Vector2(0.42, 0.0),
+      new THREE.Vector2(0.40, 0.16),
+      new THREE.Vector2(0.28, 0.28),
+      new THREE.Vector2(0.20, 0.85),
+      new THREE.Vector2(0.32, 1.12),
+      new THREE.Vector2(0.18, 1.24),
+      new THREE.Vector2(0.26, 1.48),
+      new THREE.Vector2(0.08, 1.72),
+      new THREE.Vector2(0.0, 1.76)
+    );
+  } else if (kind === 'queen') {
+    pts.push(
+      new THREE.Vector2(0.0, 0.0),
+      new THREE.Vector2(0.39, 0.0),
+      new THREE.Vector2(0.36, 0.14),
+      new THREE.Vector2(0.22, 0.30),
+      new THREE.Vector2(0.18, 0.92),
+      new THREE.Vector2(0.28, 1.16),
+      new THREE.Vector2(0.33, 1.38),
+      new THREE.Vector2(0.14, 1.48),
+      new THREE.Vector2(0.0, 1.62)
+    );
+  } else if (kind === 'rook') {
+    pts.push(
+      new THREE.Vector2(0.0, 0.0),
+      new THREE.Vector2(0.38, 0.0),
+      new THREE.Vector2(0.35, 0.15),
+      new THREE.Vector2(0.24, 0.28),
+      new THREE.Vector2(0.22, 0.95),
+      new THREE.Vector2(0.31, 1.10),
+      new THREE.Vector2(0.31, 1.30),
+      new THREE.Vector2(0.22, 1.30),
+      new THREE.Vector2(0.22, 1.18),
+      new THREE.Vector2(0.0, 1.18)
+    );
+  } else {
+    pts.push(
+      new THREE.Vector2(0.0, 0.0),
+      new THREE.Vector2(0.36, 0.0),
+      new THREE.Vector2(0.34, 0.14),
+      new THREE.Vector2(0.21, 0.30),
+      new THREE.Vector2(0.24, 0.72),
+      new THREE.Vector2(0.18, 1.12),
+      new THREE.Vector2(0.28, 1.30),
+      new THREE.Vector2(0.12, 1.46),
+      new THREE.Vector2(0.0, 1.48)
+    );
+  }
+  return new THREE.LatheGeometry(pts, 20);
+}
+
+/**
+ * Builds REALM 01 — AADI (Stepwell ghats, Torana Archway with swinging temple bells,
+ * fire braziers, sunken Akhara wrestling pit, Chaturanga court, Archery monolith,
+ * and the continuous stone/track promenade curving through the valley).
+ */
+export function buildAadiRealm(): AadiRealmHandle {
+  const group = new THREE.Group();
+  group.name = 'Realm_AADI';
+
+  const disposables: Array<{ dispose: () => void }> = [];
+  const bells: THREE.Group[] = [];
+  const fireLights: Array<{ light: THREE.PointLight; flame: THREE.Mesh; phase: number; baseY: number }> = [];
+
+  const sandstone = createSandstonePBR(512, 2, 2);
+  const sandstoneFine = createSandstonePBR(512, 1, 1);
+  const akharaClay = createAkharaClayPBR(512);
+  disposables.push(
+    sandstone.map,
+    sandstone.bumpMap,
+    sandstone.roughnessMap,
+    sandstoneFine.map,
+    sandstoneFine.bumpMap,
+    sandstoneFine.roughnessMap,
+    akharaClay.map,
+    akharaClay.bumpMap,
+    akharaClay.roughnessMap
+  );
+
+  const stoneMat = new THREE.MeshStandardMaterial({
+    map: sandstone.map,
+    bumpMap: sandstone.bumpMap,
+    bumpScale: 0.06,
+    roughnessMap: sandstone.roughnessMap,
+    roughness: 0.86,
+    metalness: 0.04,
+  });
+  const carvedStoneMat = new THREE.MeshStandardMaterial({
+    map: sandstoneFine.map,
+    bumpMap: sandstoneFine.bumpMap,
+    bumpScale: 0.08,
+    roughness: 0.8,
+    metalness: 0.05,
+  });
+  const bronzeMat = new THREE.MeshStandardMaterial({
+    color: '#c9933b',
+    roughness: 0.32,
+    metalness: 0.85,
+  });
+  const darkStoneMat = new THREE.MeshStandardMaterial({
+    color: '#463327',
+    roughness: 0.82,
+    metalness: 0.08,
+  });
+  const paleStoneMat = new THREE.MeshStandardMaterial({
+    color: '#d9c19c',
+    roughness: 0.74,
+    metalness: 0.05,
+  });
+  disposables.push(stoneMat, carvedStoneMat, bronzeMat, darkStoneMat, paleStoneMat);
+
+  const track = <T extends THREE.BufferGeometry | THREE.Material>(item: T): T => {
+    disposables.push(item);
+    return item;
+  };
+
+  // 1. Stepwell Terraced Ghats descending into reflective water (z: -9 to +12)
+  for (let i = 0; i < 6; i++) {
+    const stepW = 22 + i * 1.4;
+    const stepD = 2.4;
+    const stepY = 1.45 - i * 0.38;
+    const stepZ = -6.5 + i * 2.1;
+    const stepMesh = new THREE.Mesh(track(new THREE.BoxGeometry(stepW, 0.45, stepD)), stoneMat);
+    stepMesh.position.set(0, stepY, stepZ);
+    stepMesh.receiveShadow = true;
+    stepMesh.castShadow = true;
+    group.add(stepMesh);
+  }
+
+  // Side stepwell parapet ghats framing the water vista
+  for (const side of [-1, 1]) {
+    const ghatWall = new THREE.Mesh(track(new THREE.BoxGeometry(3.2, 1.8, 30)), stoneMat);
+    ghatWall.position.set(side * 12.6, 0.55, 11);
+    ghatWall.castShadow = true;
+    ghatWall.receiveShadow = true;
+    group.add(ghatWall);
+
+    const coping = new THREE.Mesh(track(new THREE.BoxGeometry(3.6, 0.3, 30.4)), carvedStoneMat);
+    coping.position.set(side * 12.6, 1.55, 11);
+    coping.castShadow = true;
+    coping.receiveShadow = true;
+    group.add(coping);
+  }
+
+  // 2. Monumental Carved Red Sandstone Torana Archway (z = +2, spanning x = ±5.4)
+  const torana = new THREE.Group();
+  torana.position.set(0, 0.25, 2.0);
+  group.add(torana);
+
+  // Submerged foundation pier pads under Torana columns
+  const pedestalPts = [
+    new THREE.Vector2(0.0, 0.0),
+    new THREE.Vector2(1.45, 0.0),
+    new THREE.Vector2(1.42, 0.55),
+    new THREE.Vector2(1.18, 0.85),
+    new THREE.Vector2(1.12, 1.55),
+    new THREE.Vector2(0.86, 1.85),
+    new THREE.Vector2(0.0, 1.85),
+  ];
+  const pedGeom = track(new THREE.LatheGeometry(pedestalPts, 16));
+  const shaftGeom = track(new THREE.CylinderGeometry(0.64, 0.78, 7.2, 20));
+  const capitalGeom = track(new THREE.CylinderGeometry(1.15, 0.72, 0.9, 16));
+
+  for (const side of [-1, 1]) {
+    const px = side * 5.6;
+    const ped = new THREE.Mesh(pedGeom, carvedStoneMat);
+    ped.position.set(px, -0.4, 0);
+    ped.castShadow = true;
+    ped.receiveShadow = true;
+    torana.add(ped);
+
+    const shaft = new THREE.Mesh(shaftGeom, stoneMat);
+    shaft.position.set(px, 5.0, 0);
+    shaft.castShadow = true;
+    shaft.receiveShadow = true;
+    torana.add(shaft);
+
+    // Fluted bronze decorative collar bands
+    for (const ringY of [2.4, 5.0, 7.6]) {
+      const collar = new THREE.Mesh(track(new THREE.TorusGeometry(0.75, 0.07, 10, 24)), bronzeMat);
+      collar.rotation.x = Math.PI / 2;
+      collar.position.set(px, ringY, 0);
+      torana.add(collar);
+    }
+
+    const cap = new THREE.Mesh(capitalGeom, carvedStoneMat);
+    cap.position.set(px, 9.0, 0);
+    cap.castShadow = true;
+    torana.add(cap);
+
+    // Stepped corbel brackets leaning inward
+    for (let c = 0; c < 3; c++) {
+      const corbel = new THREE.Mesh(
+        track(new THREE.BoxGeometry(1.4 + c * 0.5, 0.42, 1.5)),
+        carvedStoneMat
+      );
+      corbel.position.set(px - side * (0.4 + c * 0.35), 9.55 + c * 0.42, 0);
+      corbel.castShadow = true;
+      torana.add(corbel);
+    }
+  }
+
+  // Main carved Torana beams & stepped upper crown
+  const lowerLintel = new THREE.Mesh(track(new THREE.BoxGeometry(14.8, 0.95, 1.85)), carvedStoneMat);
+  lowerLintel.position.set(0, 10.65, 0);
+  lowerLintel.castShadow = true;
+  lowerLintel.receiveShadow = true;
+  torana.add(lowerLintel);
+
+  const upperLintel = new THREE.Mesh(track(new THREE.BoxGeometry(16.2, 0.8, 1.65)), stoneMat);
+  upperLintel.position.set(0, 11.75, 0);
+  upperLintel.castShadow = true;
+  torana.add(upperLintel);
+
+  // Decorative carved stone medallions along the upper architrave
+  for (let mx = -6; mx <= 6; mx += 2) {
+    const med = new THREE.Mesh(track(new THREE.CylinderGeometry(0.32, 0.32, 1.95, 14)), bronzeMat);
+    med.rotation.x = Math.PI / 2;
+    med.position.set(mx, 10.65, 0);
+    torana.add(med);
+  }
+
+  // Kalash central pinnacle finial
+  const kalashPts = [
+    new THREE.Vector2(0, 0),
+    new THREE.Vector2(0.85, 0),
+    new THREE.Vector2(0.75, 0.3),
+    new THREE.Vector2(0.45, 0.55),
+    new THREE.Vector2(0.62, 0.9),
+    new THREE.Vector2(0.24, 1.35),
+    new THREE.Vector2(0.06, 1.95),
+    new THREE.Vector2(0, 2.05),
+  ];
+  const kalash = new THREE.Mesh(track(new THREE.LatheGeometry(kalashPts, 18)), bronzeMat);
+  kalash.position.set(0, 12.15, 0);
+  kalash.castShadow = true;
+  torana.add(kalash);
+
+  // Hanging Brass Temple Bells suspended under the Torana lintel
+  const bellPts = [
+    new THREE.Vector2(0.02, 0.65),
+    new THREE.Vector2(0.14, 0.58),
+    new THREE.Vector2(0.22, 0.35),
+    new THREE.Vector2(0.38, 0.05),
+    new THREE.Vector2(0.42, 0.0),
+    new THREE.Vector2(0.35, 0.0),
+    new THREE.Vector2(0.20, 0.32),
+    new THREE.Vector2(0.0, 0.52),
+  ];
+  const bellGeom = track(new THREE.LatheGeometry(bellPts, 18));
+  for (const bx of [-3.1, 3.1]) {
+    const bellPivot = new THREE.Group();
+    bellPivot.position.set(bx, 10.18, 0);
+
+    const chain = new THREE.Mesh(track(new THREE.CylinderGeometry(0.035, 0.035, 1.6, 8)), bronzeMat);
+    chain.position.y = -0.8;
+    bellPivot.add(chain);
+
+    const bellMesh = new THREE.Mesh(bellGeom, bronzeMat);
+    bellMesh.position.y = -2.25;
+    bellMesh.castShadow = true;
+    bellPivot.add(bellMesh);
+
+    torana.add(bellPivot);
+    bells.push(bellPivot);
+  }
+
+  // 3. Four Sculpted Stone Fire Braziers flanking the ghats
+  const brazierPts = [
+    new THREE.Vector2(0.0, 0.0),
+    new THREE.Vector2(0.72, 0.0),
+    new THREE.Vector2(0.62, 0.25),
+    new THREE.Vector2(0.35, 0.45),
+    new THREE.Vector2(0.32, 1.25),
+    new THREE.Vector2(0.88, 1.75),
+    new THREE.Vector2(0.75, 1.85),
+    new THREE.Vector2(0.2, 1.55),
+    new THREE.Vector2(0.0, 1.55),
+  ];
+  const brazierGeom = track(new THREE.LatheGeometry(brazierPts, 16));
+  const flameGeom = track(new THREE.ConeGeometry(0.36, 1.05, 12));
+  const flameMat = track(
+    new THREE.MeshBasicMaterial({
+      color: '#ff9436',
+      transparent: true,
+      opacity: 0.92,
+    })
+  );
+
+  const brazierCoords: Array<[number, number, number]> = [
+    [-11.8, 1.7, 9.5],
+    [11.8, 1.7, 9.5],
+    [-11.8, 1.7, -3.5],
+    [11.8, 1.7, -3.5],
+  ];
+
+  brazierCoords.forEach(([bx, by, bz], idx) => {
+    const brazier = new THREE.Mesh(brazierGeom, carvedStoneMat);
+    brazier.position.set(bx, by, bz);
+    brazier.castShadow = true;
+    brazier.receiveShadow = true;
+    group.add(brazier);
+
+    const emberCore = new THREE.Mesh(
+      track(new THREE.SphereGeometry(0.36, 12, 10)),
+      track(new THREE.MeshBasicMaterial({ color: '#ffae42' }))
+    );
+    emberCore.position.set(bx, by + 1.65, bz);
+    group.add(emberCore);
+
+    const flame = new THREE.Mesh(flameGeom, flameMat);
+    flame.position.set(bx, by + 2.1, bz);
+    group.add(flame);
+
+    const pLight = new THREE.PointLight('#ff8428', 18, 22, 1.7);
+    pLight.position.set(bx, by + 2.4, bz);
+    group.add(pLight);
+
+    fireLights.push({ light: pLight, flame, phase: idx * 1.6, baseY: by + 2.1 });
+  });
+
+  // 4. Courtyard Stone Paving Slab (z: -60 to -8, x: -13 to +19, y = 1.6)
+  const courtSlab = new THREE.Mesh(track(new THREE.BoxGeometry(34, 0.35, 52)), stoneMat);
+  courtSlab.position.set(3, 1.48, -34);
+  courtSlab.receiveShadow = true;
+  group.add(courtSlab);
+
+  // 5. Sunken Circular Raked-Earth Akhara Wrestling Pit (x = -6.2, z = -26)
+  const akharaGroup = new THREE.Group();
+  akharaGroup.position.set(-6.2, 1.66, -26);
+  group.add(akharaGroup);
+
+  const rimGeom = track(new THREE.TorusGeometry(6.2, 0.48, 12, 40));
+  const rim = new THREE.Mesh(rimGeom, carvedStoneMat);
+  rim.rotation.x = Math.PI / 2;
+  rim.position.y = 0.22;
+  rim.castShadow = true;
+  rim.receiveShadow = true;
+  akharaGroup.add(rim);
+
+  const outerBench = new THREE.Mesh(track(new THREE.TorusGeometry(7.2, 0.55, 10, 40)), stoneMat);
+  outerBench.rotation.x = Math.PI / 2;
+  outerBench.position.y = 0.38;
+  outerBench.castShadow = true;
+  outerBench.receiveShadow = true;
+  akharaGroup.add(outerBench);
+
+  const clayDiscMat = track(
+    new THREE.MeshStandardMaterial({
+      map: akharaClay.map,
+      bumpMap: akharaClay.bumpMap,
+      bumpScale: 0.08,
+      roughnessMap: akharaClay.roughnessMap,
+      roughness: 0.9,
+    })
+  );
+  const clayDisc = new THREE.Mesh(track(new THREE.CylinderGeometry(5.85, 5.85, 0.14, 36)), clayDiscMat);
+  clayDisc.position.y = 0.04;
+  clayDisc.receiveShadow = true;
+  akharaGroup.add(clayDisc);
+
+  // 6. Inlaid Sandstone Chaturanga Courtyard (x = +8.8, z = -34)
+  const boardGroup = new THREE.Group();
+  boardGroup.position.set(8.8, 1.68, -34);
+  group.add(boardGroup);
+
+  const boardBase = new THREE.Mesh(track(new THREE.BoxGeometry(11.6, 0.3, 11.6)), carvedStoneMat);
+  boardBase.receiveShadow = true;
+  boardBase.castShadow = true;
+  boardGroup.add(boardBase);
+
+  const sqGeom = track(new THREE.BoxGeometry(1.28, 0.08, 1.28));
+  for (let r = 0; r < 8; r++) {
+    for (let c = 0; c < 8; c++) {
+      const sq = new THREE.Mesh(sqGeom, (r + c) % 2 === 0 ? paleStoneMat : darkStoneMat);
+      sq.position.set((c - 3.5) * 1.3, 0.16, (r - 3.5) * 1.3);
+      sq.receiveShadow = true;
+      boardGroup.add(sq);
+    }
+  }
+
+  // Sculpted LatheGeometry Architectural Chess Pieces
+  const kingG = track(createChessPieceGeometry('king'));
+  const queenG = track(createChessPieceGeometry('queen'));
+  const rookG = track(createChessPieceGeometry('rook'));
+  const knightG = track(createChessPieceGeometry('knight'));
+
+  const piecePlacements: Array<{ geom: THREE.BufferGeometry; mat: THREE.Material; r: number; c: number; s: number }> = [
+    { geom: kingG, mat: bronzeMat, r: 1, c: 4, s: 1.35 },
+    { geom: queenG, mat: bronzeMat, r: 2, c: 2, s: 1.25 },
+    { geom: rookG, mat: paleStoneMat, r: 0, c: 0, s: 1.2 },
+    { geom: knightG, mat: bronzeMat, r: 3, c: 5, s: 1.2 },
+    { geom: kingG, mat: darkStoneMat, r: 6, c: 3, s: 1.35 },
+    { geom: queenG, mat: darkStoneMat, r: 5, c: 5, s: 1.25 },
+    { geom: rookG, mat: darkStoneMat, r: 7, c: 7, s: 1.2 },
+    { geom: knightG, mat: paleStoneMat, r: 4, c: 2, s: 1.2 },
+  ];
+
+  for (const p of piecePlacements) {
+    const piece = new THREE.Mesh(p.geom, p.mat);
+    piece.position.set((p.c - 3.5) * 1.3, 0.2, (p.r - 3.5) * 1.3);
+    piece.scale.setScalar(p.s);
+    piece.castShadow = true;
+    piece.receiveShadow = true;
+    boardGroup.add(piece);
+  }
+
+  // 7. Ceremonial Bronze Archery Ring Monolith (x = 0, z = -54)
+  const archeryGroup = new THREE.Group();
+  archeryGroup.position.set(0, 1.65, -54);
+  group.add(archeryGroup);
+
+  const archPlinth = new THREE.Mesh(track(new THREE.CylinderGeometry(3.2, 3.8, 0.55, 24)), carvedStoneMat);
+  archPlinth.position.y = 0.28;
+  archPlinth.castShadow = true;
+  archPlinth.receiveShadow = true;
+  archeryGroup.add(archPlinth);
+
+  for (const s of [-1, 1]) {
+    const pillar = new THREE.Mesh(track(new THREE.CylinderGeometry(0.28, 0.42, 6.2, 16)), stoneMat);
+    pillar.position.set(s * 2.3, 3.3, 0);
+    pillar.rotation.z = s * 0.11;
+    pillar.castShadow = true;
+    archeryGroup.add(pillar);
+  }
+
+  const archeryRingGroup = new THREE.Group();
+  archeryRingGroup.position.set(0, 4.7, 0);
+  archeryGroup.add(archeryRingGroup);
+
+  const outerBronzeRing = new THREE.Mesh(track(new THREE.TorusGeometry(1.75, 0.14, 14, 42)), bronzeMat);
+  outerBronzeRing.castShadow = true;
+  archeryRingGroup.add(outerBronzeRing);
+
+  const innerBronzeRing = new THREE.Mesh(track(new THREE.TorusGeometry(0.95, 0.08, 12, 36)), bronzeMat);
+  archeryRingGroup.add(innerBronzeRing);
+
+  const bullseye = new THREE.Mesh(
+    track(new THREE.SphereGeometry(0.24, 16, 16)),
+    track(
+      new THREE.MeshStandardMaterial({
+        color: '#ffb74d',
+        emissive: '#ff8a1e',
+        emissiveIntensity: 1.4,
+        roughness: 0.2,
+        metalness: 0.7,
+      })
+    )
+  );
+  archeryRingGroup.add(bullseye);
+
+  // 8. Winding Carved Stone -> Track Promenade Path connecting AADI -> VIRASAT -> UDAAN
+  const pathPoints: THREE.Vector3[] = [];
+  for (let z = -8; z >= -160; z -= 2.5) {
+    const px = getPromenadeX(z);
+    let py = getTerrainHeight(px, z) + 0.08;
+    // Smoothly ramp up onto the arched bridge deck (z: -77..-95, deck at y = 3.28)
+    if (z <= -75 && z >= -97) {
+      const bridgeMid = Math.max(0, 1 - Math.abs(z + 86) / 11);
+      const smoothRamp = bridgeMid * bridgeMid * (3 - 2 * bridgeMid);
+      py = THREE.MathUtils.lerp(getTerrainHeight(px, z) + 0.08, 3.3, smoothRamp);
+    }
+    pathPoints.push(new THREE.Vector3(px, py, z));
+  }
+  const pathCurve = new THREE.CatmullRomCurve3(pathPoints);
+  const pathSamples = pathCurve.getPoints(90);
+  const pPositions: number[] = [];
+  const pNormals: number[] = [];
+  const pUvs: number[] = [];
+  const pIndices: number[] = [];
+  const halfW = 1.9;
+
+  for (let i = 0; i < pathSamples.length; i++) {
+    const pt = pathSamples[i];
+    const next = pathSamples[Math.min(pathSamples.length - 1, i + 1)];
+    const prev = pathSamples[Math.max(0, i - 1)];
+    const tangent = new THREE.Vector3().subVectors(next, prev).normalize();
+    const right = new THREE.Vector3(-tangent.z, 0, tangent.x).normalize();
+
+    const L = pt.clone().addScaledVector(right, -halfW);
+    const R = pt.clone().addScaledVector(right, halfW);
+    pPositions.push(L.x, L.y, L.z, R.x, R.y, R.z);
+    pNormals.push(0, 1, 0, 0, 1, 0);
+    pUvs.push(0, i * 0.4, 1, i * 0.4);
+
+    if (i < pathSamples.length - 1) {
+      const a = i * 2;
+      pIndices.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+    }
+  }
+  const pathGeom = track(new THREE.BufferGeometry());
+  pathGeom.setAttribute('position', new THREE.Float32BufferAttribute(pPositions, 3));
+  pathGeom.setAttribute('normal', new THREE.Float32BufferAttribute(pNormals, 3));
+  pathGeom.setAttribute('uv', new THREE.Float32BufferAttribute(pUvs, 2));
+  pathGeom.setIndex(pIndices);
+
+  const promenade = new THREE.Mesh(pathGeom, stoneMat);
+  promenade.receiveShadow = true;
+  group.add(promenade);
+
+  const update = (elapsed: number): void => {
+    bells.forEach((b, i) => {
+      b.rotation.z = Math.sin(elapsed * 1.45 + i * 1.2) * 0.045;
+    });
+    archeryRingGroup.rotation.y = Math.sin(elapsed * 0.45) * 0.22;
+
+    for (const f of fireLights) {
+      const flicker =
+        1.0 +
+        Math.sin(elapsed * 11.3 + f.phase) * 0.14 +
+        Math.cos(elapsed * 17.7 + f.phase) * 0.08;
+      f.light.intensity = 18 * flicker;
+      f.flame.scale.set(0.95 + flicker * 0.08, 0.85 + flicker * 0.25, 0.95 + flicker * 0.08);
+      f.flame.position.y = f.baseY + Math.sin(elapsed * 9.0 + f.phase) * 0.05;
+    }
+  };
+
+  const dispose = (): void => {
+    for (const d of disposables) d.dispose();
+  };
+
+  return { group, update, dispose };
+}
