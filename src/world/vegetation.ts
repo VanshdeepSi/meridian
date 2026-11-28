@@ -56,27 +56,19 @@ interface PrototypeSpec {
   preset: string;
   tintHex: string;
   leafCount: number;
+  levels: number;
   baseScale: number;
 }
 
 const TREE_SPECS: PrototypeSpec[] = [
-  { preset: 'Oak Medium', tintHex: '#4D6B3C', leafCount: 78, baseScale: 0.24 },
-  { preset: 'Ash Medium', tintHex: '#5E7B48', leafCount: 72, baseScale: 0.23 },
-  { preset: 'Pine Medium', tintHex: '#2C4634', leafCount: 84, baseScale: 0.25 },
-  { preset: 'Bush 2', tintHex: '#3B5830', leafCount: 68, baseScale: 0.14 },
+  { preset: 'Oak Medium', tintHex: '#4D6B3C', leafCount: 48, levels: 2, baseScale: 0.24 },
+  { preset: 'Ash Medium', tintHex: '#5E7B48', leafCount: 46, levels: 2, baseScale: 0.23 },
+  { preset: 'Pine Medium', tintHex: '#2C4634', leafCount: 52, levels: 3, baseScale: 0.25 },
+  { preset: 'Bush 2', tintHex: '#3B5830', leafCount: 42, levels: 2, baseScale: 0.14 },
 ];
-
-interface SwayEntry {
-  node: THREE.Object3D;
-  baseRotX: number;
-  baseRotZ: number;
-  phase: number;
-  amp: number;
-}
 
 export class VegetationSystem {
   public readonly group = new THREE.Group();
-  private readonly swayEntries: SwayEntry[] = [];
   private readonly bollardMats: THREE.MeshStandardMaterial[] = [];
   private readonly bollardLights: THREE.PointLight[] = [];
   private readonly disposables: Array<{ dispose: () => void }> = [];
@@ -84,8 +76,10 @@ export class VegetationSystem {
   constructor() {
     this.group.name = 'BotanicalVegetationAndDetails';
     const rand = mulberry32(202744);
+    const isDesktop = typeof window === 'undefined' || window.innerWidth >= 1024;
+    const targetTrees = isDesktop ? 32 : 20;
 
-    // 1. Build 4 Botanical Prototypes once using @dgreenheck/ez-tree
+    // 1. Build 4 Botanical Prototypes once using @dgreenheck/ez-tree and render via InstancedMesh (8 draw calls total)
     const fallbackBark = createFallbackBarkTexture();
     const fallbackLeaf = createFallbackLeafTexture();
     this.disposables.push(fallbackBark, fallbackLeaf);
@@ -93,7 +87,7 @@ export class VegetationSystem {
     const prototypes = TREE_SPECS.map((spec) => {
       const tree = new Tree();
       tree.loadPreset(spec.preset);
-      tree.options.branch.levels = 3;
+      tree.options.branch.levels = spec.levels;
       tree.options.leaves.count = spec.leafCount;
       tree.options.leaves.alphaTest = 0.45;
       tree.options.leaves.tint = new THREE.Color(spec.tintHex).getHex();
@@ -105,8 +99,6 @@ export class VegetationSystem {
         branchMat.needsUpdate = true;
       }
       branchMat.roughness = 0.92;
-      tree.branchesMesh.castShadow = true;
-      tree.branchesMesh.receiveShadow = true;
 
       const leafMat = tree.leavesMesh.material as THREE.MeshStandardMaterial;
       if (!leafMat.map) {
@@ -117,8 +109,6 @@ export class VegetationSystem {
       leafMat.alphaTest = 0.45;
       leafMat.roughness = 0.78;
       leafMat.color.set(spec.tintHex);
-      tree.leavesMesh.castShadow = false;
-      tree.leavesMesh.receiveShadow = true;
 
       this.disposables.push(
         tree.branchesMesh.geometry,
@@ -127,64 +117,80 @@ export class VegetationSystem {
         leafMat
       );
 
-      return { tree, spec };
+      return {
+        branchGeom: tree.branchesMesh.geometry,
+        branchMat,
+        leafGeom: tree.leavesMesh.geometry,
+        leafMat,
+        spec,
+        matrices: [] as THREE.Matrix4[],
+      };
     });
 
-    // Place 56 varied-scale, varied-rotation botanical instances across valley banks & ridges
+    const dummy = new THREE.Object3D();
     let placedTrees = 0;
     let attempts = 0;
-    const targetTrees = 56;
 
-    while (placedTrees < targetTrees && attempts < 2400) {
+    while (placedTrees < targetTrees && attempts < 2000) {
       attempts++;
-      const z = -265 + rand() * 298; // +33 down to -265
+      const z = -265 + rand() * 298;
       const side = rand() > 0.5 ? 1 : -1;
       const x = side * (17 + rand() * 72);
 
       if (!isBuildableGrass(x, z)) continue;
-      // Keep central flight corridor open
       if (Math.abs(x) < 18 && z > -172) continue;
 
       const y = getTerrainHeight(x, z);
-      // Pick prototype biased by elevation (Pines higher up, Oaks/Ash on terraces, Bushes near banks)
       let protoIdx = 0;
       if (y > 8.5) {
         protoIdx = 2; // Pine Medium on ridges
-      } else if (rand() < 0.24) {
+      } else if (rand() < 0.25) {
         protoIdx = 3; // Bush 2
       } else {
         protoIdx = rand() < 0.52 ? 0 : 1; // Oak Medium or Ash Medium
       }
 
-      const { tree, spec } = prototypes[protoIdx];
-      const holder = new THREE.Group();
-      const branches = new THREE.Mesh(tree.branchesMesh.geometry, tree.branchesMesh.material);
-      branches.castShadow = true;
-      branches.receiveShadow = true;
-      const leaves = new THREE.Mesh(tree.leavesMesh.geometry, tree.leavesMesh.material);
-      leaves.receiveShadow = true;
-      holder.add(branches, leaves);
-
-      const scale = spec.baseScale * (0.82 + rand() * 0.55);
-      holder.position.set(x, y - 0.35, z);
-      const rx = (rand() - 0.5) * 0.05;
-      const rz = (rand() - 0.5) * 0.05;
-      holder.rotation.set(rx, rand() * Math.PI * 2, rz);
-      holder.scale.setScalar(scale);
-      this.group.add(holder);
-
-      this.swayEntries.push({
-        node: holder,
-        baseRotX: rx,
-        baseRotZ: rz,
-        phase: rand() * Math.PI * 2,
-        amp: protoIdx === 3 ? 0.008 : 0.015,
-      });
+      const proto = prototypes[protoIdx];
+      const scale = proto.spec.baseScale * (0.82 + rand() * 0.55);
+      dummy.position.set(x, y - 0.35, z);
+      dummy.rotation.set((rand() - 0.5) * 0.05, rand() * Math.PI * 2, (rand() - 0.5) * 0.05);
+      dummy.scale.setScalar(scale);
+      dummy.updateMatrix();
+      proto.matrices.push(dummy.matrix.clone());
       placedTrees++;
     }
 
+    for (let p = 0; p < prototypes.length; p++) {
+      const proto = prototypes[p];
+      if (proto.matrices.length === 0) continue;
+
+      const branchesInst = new THREE.InstancedMesh(
+        proto.branchGeom,
+        proto.branchMat,
+        proto.matrices.length
+      );
+      branchesInst.castShadow = p !== 3; // Bushes skip shadow casting for extra FPS
+      branchesInst.receiveShadow = true;
+
+      const leavesInst = new THREE.InstancedMesh(
+        proto.leafGeom,
+        proto.leafMat,
+        proto.matrices.length
+      );
+      leavesInst.castShadow = false;
+      leavesInst.receiveShadow = true;
+
+      for (let i = 0; i < proto.matrices.length; i++) {
+        branchesInst.setMatrixAt(i, proto.matrices[i]);
+        leavesInst.setMatrixAt(i, proto.matrices[i]);
+      }
+      branchesInst.instanceMatrix.needsUpdate = true;
+      leavesInst.instanceMatrix.needsUpdate = true;
+      this.group.add(branchesInst, leavesInst);
+    }
+
     // 2. Natural Stratified Boulders & Rock Outcrops (InstancedMesh)
-    const boulderGeom = new THREE.IcosahedronGeometry(1, 2);
+    const boulderGeom = new THREE.IcosahedronGeometry(1, 1);
     const posAttr = boulderGeom.attributes.position;
     for (let i = 0; i < posAttr.count; i++) {
       const vx = posAttr.getX(i);
@@ -212,12 +218,11 @@ export class VegetationSystem {
     });
     this.disposables.push(boulderMat);
 
-    const maxBoulders = 64;
+    const maxBoulders = 44;
     const boulders = new THREE.InstancedMesh(boulderGeom, boulderMat, maxBoulders);
     boulders.castShadow = true;
     boulders.receiveShadow = true;
 
-    const dummy = new THREE.Object3D();
     let bCount = 0;
     for (let i = 0; i < maxBoulders; i++) {
       const z = -160 + rand() * 190;
@@ -229,10 +234,7 @@ export class VegetationSystem {
 
       dummy.position.set(x, y - 0.28, z);
       dummy.rotation.set(rand() * 0.6, rand() * Math.PI * 2, rand() * 0.6);
-      const sx = 0.65 + rand() * 1.65;
-      const sy = 0.55 + rand() * 1.1;
-      const sz = 0.65 + rand() * 1.5;
-      dummy.scale.set(sx, sy, sz);
+      dummy.scale.set(0.65 + rand() * 1.65, 0.55 + rand() * 1.1, 0.65 + rand() * 1.5);
       dummy.updateMatrix();
       boulders.setMatrixAt(bCount, dummy.matrix);
       bCount++;
@@ -241,7 +243,7 @@ export class VegetationSystem {
     boulders.instanceMatrix.needsUpdate = true;
     this.group.add(boulders);
 
-    // 3. Architectural Walkway Bollards along the stone promenade (illuminate in UDAAN twilight)
+    // 3. Architectural Walkway Bollards along the stone promenade
     const postGeom = new THREE.CylinderGeometry(0.11, 0.14, 0.92, 8);
     const capGeom = new THREE.CylinderGeometry(0.14, 0.14, 0.14, 8);
     const lensGeom = new THREE.CylinderGeometry(0.115, 0.115, 0.12, 8);
@@ -253,7 +255,7 @@ export class VegetationSystem {
     this.disposables.push(postGeom, capGeom, lensGeom, postMat);
 
     for (let z = -14; z >= -156; z -= 14) {
-      if (z < -76 && z > -96) continue; // skip bridge span
+      if (z < -76 && z > -96) continue;
       const px = getPromenadeX(z);
       const side = z % 28 === 0 ? 1 : -1;
       const bx = px + side * 2.55;
@@ -264,7 +266,6 @@ export class VegetationSystem {
 
       const stem = new THREE.Mesh(postGeom, postMat);
       stem.position.y = 0.46;
-      stem.castShadow = true;
       bollard.add(stem);
 
       const lensMat = new THREE.MeshStandardMaterial({
@@ -295,13 +296,7 @@ export class VegetationSystem {
     }
   }
 
-  public update(elapsed: number, progress: number): void {
-    for (const s of this.swayEntries) {
-      s.node.rotation.x = s.baseRotX + Math.sin(elapsed * 1.15 + s.phase) * s.amp;
-      s.node.rotation.z = s.baseRotZ + Math.cos(elapsed * 0.92 + s.phase * 1.3) * s.amp;
-    }
-
-    // Smoothly ignite walkway bollards as sky transitions to twilight/night
+  public update(_elapsed: number, progress: number): void {
     const duskWeight = THREE.MathUtils.smoothstep(progress, 0.36, 0.64);
     const emissiveVal = THREE.MathUtils.lerp(0.15, 2.2, duskWeight);
     for (const mat of this.bollardMats) {

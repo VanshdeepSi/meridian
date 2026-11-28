@@ -400,9 +400,34 @@ export function buildUdaanRealm(): UdaanRealmHandle {
     bench.position.set(9.8, 0.32, bz);
     bbGroup.add(bench);
   }
+  const bbEdgeMat = track(
+    new THREE.MeshStandardMaterial({ color: '#f4c44e', emissive: '#f4c44e', emissiveIntensity: 1.4 })
+  );
+  for (const ex of [-9.5, 9.5]) {
+    const strip = new THREE.Mesh(track(new THREE.BoxGeometry(0.14, 0.08, 30.5)), bbEdgeMat);
+    strip.position.set(ex, 0.12, 0);
+    bbGroup.add(strip);
+  }
   const plazaLight = new THREE.PointLight('#ffe7c2', 55, 48, 1.6);
   plazaLight.position.set(0, 14, 0);
   bbGroup.add(plazaLight);
+
+  // 4 Corner Floodlight Poles on West Football Pitch so it glows unmistakably from above
+  const fbFloodMat = track(
+    new THREE.MeshStandardMaterial({ color: '#ffffff', emissive: '#e0f2fe', emissiveIntensity: 2.8 })
+  );
+  for (const fx of [-17.5, 17.5]) {
+    for (const fz of [-24.5, 24.5]) {
+      const pole = new THREE.Mesh(track(new THREE.CylinderGeometry(0.18, 0.3, 14, 8)), darkSteelMat);
+      pole.position.set(fx, 7, fz);
+      fbGroup.add(pole);
+
+      const lamp = new THREE.Mesh(track(new THREE.BoxGeometry(1.8, 0.8, 0.4)), fbFloodMat);
+      lamp.position.set(fx, 14.2, fz);
+      lamp.lookAt(0, 0.5, 0);
+      fbGroup.add(lamp);
+    }
+  }
 
   // 2D. Adjacent Floodlit Championship Volleyball Court (x = +64, z = -240)
   const vbUdaan = new THREE.Group();

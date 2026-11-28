@@ -160,48 +160,88 @@ export function buildVijayRealm(): VijayRealmHandle {
     arena.add(trim);
   }
 
-  // 3. Hovering Precision-Machined Brushed-Titanium & Optical Glass Trophy Sculpture
+  // 3. Sculpted Championship Gold, Titanium & Crystal Trophy Sculpture
   const trophyGroup = new THREE.Group();
-  trophyGroup.position.set(0, 4.3, 0);
+  trophyGroup.position.set(0, 4.15, 0);
   arena.add(trophyGroup);
 
-  const glassMat = track(
-    new THREE.MeshPhysicalMaterial({
-      color: '#bae6fd',
-      roughness: 0.05,
-      metalness: 0.12,
-      transmission: 0.72,
-      ior: 1.52,
-      thickness: 1.2,
-      emissive: '#0c4a6e',
-      emissiveIntensity: 0.45,
+  const brushedGoldMat = track(
+    new THREE.MeshStandardMaterial({
+      color: '#eab95a',
+      roughness: 0.18,
+      metalness: 0.94,
+      emissive: '#6e4c12',
+      emissiveIntensity: 0.25,
     })
   );
 
-  // Sculpted optical-glass chalice core
+  const glassMat = track(
+    new THREE.MeshPhysicalMaterial({
+      color: '#7dd3fc',
+      roughness: 0.06,
+      metalness: 0.15,
+      transmission: 0.65,
+      ior: 1.52,
+      thickness: 1.1,
+      emissive: '#0284c7',
+      emissiveIntensity: 0.6,
+    })
+  );
+
+  // Obsidian & Gold stepped trophy plinth
+  const plinthBase = new THREE.Mesh(track(new THREE.CylinderGeometry(1.15, 1.35, 0.55, 8)), obsidianMat);
+  plinthBase.position.y = -2.25;
+  trophyGroup.add(plinthBase);
+
+  const plinthCollar = new THREE.Mesh(track(new THREE.CylinderGeometry(0.9, 1.05, 0.22, 24)), brushedGoldMat);
+  plinthCollar.position.y = -1.86;
+  trophyGroup.add(plinthCollar);
+
+  // Gleaming Brushed-Gold Championship Chalice Body
   const chalicePts = [
-    new THREE.Vector2(0.0, -1.6),
-    new THREE.Vector2(0.75, -1.6),
-    new THREE.Vector2(0.28, -1.0),
-    new THREE.Vector2(0.22, -0.3),
-    new THREE.Vector2(0.88, 0.6),
-    new THREE.Vector2(1.08, 1.45),
-    new THREE.Vector2(0.82, 1.65),
-    new THREE.Vector2(0.0, 1.4),
+    new THREE.Vector2(0.0, -1.75),
+    new THREE.Vector2(0.68, -1.75),
+    new THREE.Vector2(0.38, -1.35),
+    new THREE.Vector2(0.24, -0.75),
+    new THREE.Vector2(0.32, -0.25),
+    new THREE.Vector2(0.95, 0.55),
+    new THREE.Vector2(1.22, 1.48),
+    new THREE.Vector2(1.06, 1.62),
+    new THREE.Vector2(0.86, 1.42),
+    new THREE.Vector2(0.55, 0.65),
+    new THREE.Vector2(0.0, 0.45),
   ];
-  const chalice = new THREE.Mesh(track(new THREE.LatheGeometry(chalicePts, 28)), glassMat);
+  const chalice = new THREE.Mesh(track(new THREE.LatheGeometry(chalicePts, 36)), brushedGoldMat);
   chalice.castShadow = true;
   trophyGroup.add(chalice);
 
-  // Titanium core spire inside glass chalice
-  const coreSpire = new THREE.Mesh(track(new THREE.OctahedronGeometry(0.45, 0)), goldTrimMat);
-  coreSpire.position.y = 0.65;
+  // Twin Sweeping Sculpted Trophy Handles
+  for (const side of [-1, 1]) {
+    const handleCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(side * 0.92, 1.32, 0),
+      new THREE.Vector3(side * 1.68, 1.42, 0),
+      new THREE.Vector3(side * 1.56, 0.52, 0),
+      new THREE.Vector3(side * 0.62, 0.12, 0),
+    ]);
+    const handle = new THREE.Mesh(track(new THREE.TubeGeometry(handleCurve, 24, 0.085, 10, false)), brushedGoldMat);
+    handle.castShadow = true;
+    trophyGroup.add(handle);
+  }
+
+  // Faceted Crystal Crown & Glowing Core Spire floating inside the chalice rim
+  const crystalCrown = new THREE.Mesh(track(new THREE.OctahedronGeometry(0.58, 0)), glassMat);
+  crystalCrown.position.y = 1.65;
+  crystalCrown.scale.set(1, 1.45, 1);
+  trophyGroup.add(crystalCrown);
+
+  const coreSpire = new THREE.Mesh(track(new THREE.OctahedronGeometry(0.28, 0)), goldTrimMat);
+  coreSpire.position.y = 1.65;
   trophyGroup.add(coreSpire);
 
-  // Three nested rotating titanium gyroscope rings
-  const ringA = new THREE.Mesh(track(new THREE.TorusGeometry(2.15, 0.08, 12, 56)), titaniumMat);
-  const ringB = new THREE.Mesh(track(new THREE.TorusGeometry(2.6, 0.06, 12, 56)), goldTrimMat);
-  const ringC = new THREE.Mesh(track(new THREE.TorusGeometry(3.05, 0.055, 12, 56)), cyanTrimMat);
+  // Two sleek tilted orbital gyroscope rings framing the trophy
+  const ringA = new THREE.Mesh(track(new THREE.TorusGeometry(2.35, 0.065, 12, 56)), titaniumMat);
+  const ringB = new THREE.Mesh(track(new THREE.TorusGeometry(2.8, 0.05, 12, 56)), goldTrimMat);
+  const ringC = new THREE.Mesh(track(new THREE.TorusGeometry(3.2, 0.045, 12, 56)), cyanTrimMat);
   ringB.rotation.x = Math.PI / 3;
   ringC.rotation.y = Math.PI / 3;
   trophyGroup.add(ringA, ringB, ringC);

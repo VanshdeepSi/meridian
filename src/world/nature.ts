@@ -85,8 +85,8 @@ export class NatureSystem {
     this.group.name = 'LivingNatureSystem';
     const rand = mulberry32(202799);
 
-    // 1. GPU-Instanced Wind-Swaying Grass (35,000 desktop / 12,000 mobile)
-    const targetCount = typeof window !== 'undefined' && window.innerWidth >= 1024 ? 35000 : 12000;
+    // 1. GPU-Instanced Wind-Swaying Grass (20,000 desktop / 7,500 mobile for smooth 60fps everywhere)
+    const targetCount = typeof window !== 'undefined' && window.innerWidth >= 1024 ? 20000 : 7500;
     const tuftGeom = createGrassTuftGeometry();
     this.disposables.push(tuftGeom);
 
