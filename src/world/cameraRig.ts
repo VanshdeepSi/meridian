@@ -209,7 +209,7 @@ export class CinemaCameraRig {
 
     // Smoothly shift 3D camera frustum via setViewOffset so landmarks center in the open left 60% viewport
     const showOffset = this.editorialActive && !this.isValleyMap && this.currentProgress >= 0.055;
-    const targetOX = showOffset && !this.isMobileViewport ? this.viewportWidth * 0.19 : 0;
+    const targetOX = showOffset && !this.isMobileViewport ? this.viewportWidth * 0.215 : 0;
     const targetOY = showOffset && this.isMobileViewport ? this.viewportHeight * 0.22 : 0;
     const prevOX = this.viewOffsetX;
     const prevOY = this.viewOffsetY;

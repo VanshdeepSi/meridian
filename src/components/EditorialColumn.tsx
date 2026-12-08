@@ -1,65 +1,77 @@
 import React from 'react';
-import { Maximize2 } from 'lucide-react';
+import { RealmId } from '../data/meridianData';
 import { OriginsChapter } from './chapters/OriginsChapter';
 import { GroundsChapter } from './chapters/GroundsChapter';
 import { ArenaChapter } from './chapters/ArenaChapter';
 import { HorizonChapter } from './chapters/HorizonChapter';
 
 interface EditorialColumnProps {
+  activeChapterId: RealmId | null;
+  progress: number;
   visible: boolean;
+  originsRequestedTab?: 'disciplines' | 'pass';
   horizonRequestedTab?: 'predict' | 'checkin' | 'leaderboard' | 'vault' | 'pass';
-  onToggleFull3D: () => void;
 }
 
 export const EditorialColumn: React.FC<EditorialColumnProps> = ({
+  activeChapterId,
+  progress,
   visible,
+  originsRequestedTab,
   horizonRequestedTab,
-  onToggleFull3D,
 }) => {
+  const isLightZone = progress < 0.54;
+  const showStage = visible && activeChapterId !== null;
+
   return (
-    <div
-      className={`relative z-10 transition-all duration-500 ease-out ${
-        visible
-          ? 'pointer-events-auto opacity-100 translate-x-0'
-          : 'pointer-events-none opacity-0 lg:translate-x-[115%]'
-      }`}
-    >
-      {/* Stage 0 Landing Spacer (0vh -> 100vh keeps 100% open 3D courtyard view) */}
-      <div className="pointer-events-none h-screen w-full" />
+    <>
+      {/* Adaptive Edge-Feather Contrast Scrim — zero box edges */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 z-10 transition-opacity duration-500 ease-out"
+        style={{
+          opacity: showStage ? 1 : 0,
+        }}
+      >
+        <div
+          className="hidden h-full w-full transition-colors duration-700 lg:block"
+          style={{
+            background: isLightZone
+              ? 'linear-gradient(270deg, rgba(247,242,233,0.92) 0%, rgba(247,242,233,0.72) 28%, rgba(247,242,233,0.34) 44%, rgba(247,242,233,0) 64%)'
+              : 'linear-gradient(270deg, rgba(9,11,16,0.92) 0%, rgba(9,11,16,0.74) 32%, rgba(9,11,16,0.34) 48%, rgba(9,11,16,0) 68%)',
+          }}
+        />
+        <div
+          className="block h-full w-full transition-colors duration-700 lg:hidden"
+          style={{
+            background: isLightZone
+              ? 'linear-gradient(0deg, rgba(247,242,233,0.95) 0%, rgba(247,242,233,0.82) 48%, rgba(247,242,233,0) 76%)'
+              : 'linear-gradient(0deg, rgba(9,11,16,0.94) 0%, rgba(9,11,16,0.78) 48%, rgba(9,11,16,0) 76%)',
+          }}
+        />
+      </div>
 
-      {/* Mobile 42vh Top Window Architectural Seam + [ FULL 3D ] Toggle */}
-      <div className="sticky top-[42vh] z-30 flex items-center justify-between border-t border-b border-white/15 bg-[#070B14]/90 px-4 py-2 backdrop-blur-md lg:hidden">
-        <span className="font-mono-tabular text-[9px] tracking-[0.2em] text-[#F59E0B]">
-          MERIDIAN VALLEY
-        </span>
-        <button
-          type="button"
-          onClick={onToggleFull3D}
-          className="font-mono-tabular flex items-center gap-1 rounded-[2px] border border-white/25 bg-white/10 px-2.5 py-1 text-[9px] font-semibold tracking-[0.14em] text-white"
+      {/* Fixed Spatial Editorial Stage — ONLY ONE chapter mounted at a time */}
+      {showStage && (
+        <aside
+          aria-live="polite"
+          className="pointer-events-none fixed inset-x-0 bottom-0 z-20 flex max-h-[82vh] items-end justify-end px-6 pb-8 sm:px-10 lg:inset-y-0 lg:max-h-none lg:items-center lg:px-0 lg:py-20"
         >
-          <Maximize2 className="h-3 w-3" />
-          <span>[ FULL 3D ]</span>
-        </button>
-      </div>
-
-      {/* Right 40% Desktop Editorial Column / Mobile Story Column */}
-      <div className="w-full px-3 py-8 sm:px-6 lg:ml-auto lg:mr-6 lg:w-[38%] lg:min-w-[380px] lg:max-w-[500px] lg:px-0 lg:py-12 xl:mr-10">
-        <OriginsChapter />
-
-        <div className="pointer-events-none h-[22vh] w-full" />
-
-        <GroundsChapter />
-
-        <div className="pointer-events-none h-[22vh] w-full" />
-
-        <ArenaChapter />
-
-        <div className="pointer-events-none h-[22vh] w-full" />
-
-        <HorizonChapter requestedTab={horizonRequestedTab} />
-
-        <div className="pointer-events-none h-[16vh] w-full" />
-      </div>
-    </div>
+          <div
+            key={activeChapterId}
+            className="animate-chapter-reveal pointer-events-auto editorial-scroll max-h-[68vh] w-full max-w-[440px] overflow-y-auto pr-1 lg:mr-[clamp(24px,5vw,72px)] lg:max-h-[calc(100vh-140px)]"
+          >
+            {activeChapterId === 'origins' && (
+              <OriginsChapter requestedTab={originsRequestedTab} />
+            )}
+            {activeChapterId === 'grounds' && <GroundsChapter />}
+            {activeChapterId === 'arena' && <ArenaChapter />}
+            {activeChapterId === 'horizon' && (
+              <HorizonChapter requestedTab={horizonRequestedTab} />
+            )}
+          </div>
+        </aside>
+      )}
+    </>
   );
 };

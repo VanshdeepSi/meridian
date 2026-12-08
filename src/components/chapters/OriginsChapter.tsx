@@ -1,7 +1,6 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { CLUBS, ORIGIN_DISCIPLINES, REGISTRATION_SPORTS } from '../../data/meridianData';
 import { useMeridian } from '../../context/ArenaStore';
-import { MeridianLogo } from '../MeridianLogo';
 
 function generateQrMatrix(seedStr: string): boolean[] {
   const size = 9;
@@ -27,10 +26,14 @@ function generateQrMatrix(seedStr: string): boolean[] {
   return grid;
 }
 
-export const OriginsChapter: React.FC = () => {
+interface OriginsChapterProps {
+  requestedTab?: 'disciplines' | 'pass';
+}
+
+export const OriginsChapter: React.FC<OriginsChapterProps> = ({ requestedTab }) => {
   const { pass, issuePass } = useMeridian();
-  const [tab, setTab] = useState<'origins' | 'pass'>('origins');
-  const [selectedOrigin, setSelectedOrigin] = useState(ORIGIN_DISCIPLINES[0].id);
+  const [tab, setTab] = useState<'disciplines' | 'pass'>('disciplines');
+  const [expandedId, setExpandedId] = useState<string>(ORIGIN_DISCIPLINES[0].id);
 
   const [role, setRole] = useState<'athlete' | 'explorer'>(pass?.role ?? 'athlete');
   const [name, setName] = useState(pass?.name ?? '');
@@ -43,10 +46,9 @@ export const OriginsChapter: React.FC = () => {
   const [entryType, setEntryType] = useState<'Club' | 'Solo'>(pass?.entryType ?? 'Club');
   const [errorMsg, setErrorMsg] = useState('');
 
-  const activeDiscipline = useMemo(
-    () => ORIGIN_DISCIPLINES.find((d) => d.id === selectedOrigin) ?? ORIGIN_DISCIPLINES[0],
-    [selectedOrigin]
-  );
+  useEffect(() => {
+    if (requestedTab) setTab(requestedTab);
+  }, [requestedTab]);
 
   const qrCells = useMemo(() => (pass ? generateQrMatrix(pass.id + pass.name) : []), [pass]);
 
@@ -54,7 +56,7 @@ export const OriginsChapter: React.FC = () => {
     e.preventDefault();
     const trimmed = name.trim();
     if (trimmed.length < 2) {
-      setErrorMsg('Enter your full name to generate an Explorer Pass.');
+      setErrorMsg('Enter your full name to issue your Explorer Pass.');
       return;
     }
     setErrorMsg('');
@@ -68,222 +70,230 @@ export const OriginsChapter: React.FC = () => {
   };
 
   return (
-    <article
-      id="chapter-origins"
-      className="rounded-[2px] border border-[#191410]/15 bg-[#F8F2E8]/92 text-[#191410] shadow-[0_18px_50px_rgba(0,0,0,0.2)] backdrop-blur-[20px]"
-    >
-      {/* Sticky Chapter Header */}
-      <div className="sticky top-14 z-20 flex items-center justify-between border-b border-[#191410]/14 bg-[#F8F2E8]/95 px-5 py-3 backdrop-blur-md">
-        <span className="font-mono-tabular text-[10px] font-semibold tracking-[0.2em] text-[#D97736]">
-          01 · ORIGINS — SANCTUARY
-        </span>
-        <span className="font-mono-tabular text-[10px] tracking-[0.14em] text-[#191410]/60">
-          06:15 UTC · DAWN
-        </span>
-      </div>
+    <article id="chapter-origins" className="text-[#171411]">
+      {/* Muted Micro-Telemetry Eyebrow */}
+      <p className="font-mono-telemetry text-[10.5px] tracking-[0.18em] text-[#9A4E1C]/85 uppercase">
+        01 · Origins
+      </p>
 
-      <div className="space-y-5 p-5 sm:p-6">
-        <header className="space-y-1.5">
-          <h2 className="font-zodiak text-2xl font-bold leading-snug text-[#191410]">
-            Where Discipline Learned Geometry
-          </h2>
-          <p className="font-satoshi text-[13px] leading-relaxed text-[#191410]/75">
-            Raked circular clay rings, open-air bow ranges, and stone courtyard tactical grids at sunrise.
-          </p>
-        </header>
+      {/* Editorial Serif Headline */}
+      <h2 className="font-editorial mt-2 text-[clamp(2rem,3.6vw,2.75rem)] leading-[1.06] font-normal text-[#171411]">
+        Before stadiums, there was <em className="italic">earth</em>.
+      </h2>
 
-        {/* Clean 2-Tab Navigation */}
-        <div className="grid grid-cols-2 gap-1.5 border-b border-[#191410]/12 pb-3">
-          {[
-            { id: 'origins', label: '01. CLASSICAL ROOTS' },
-            { id: 'pass', label: '02. EXPLORER PASS (+100)' },
-          ].map((t) => (
+      {/* Concise 2-Sentence Lead Copy */}
+      <p className="font-ui mt-3 text-[13.5px] leading-[1.6] text-[#171411]/72">
+        Before concrete and floodlights, competition happened in raked clay pits, stone courtyards, and open-air ranges. Every discipline began with bare ground and clear lines.
+      </p>
+
+      {/* Hairline 2-Tab Switcher */}
+      <div className="mt-6 flex items-center gap-6 border-b border-[#171411]/12">
+        {[
+          { id: 'disciplines', label: 'Disciplines' },
+          { id: 'pass', label: 'Explorer Pass' },
+        ].map((t) => {
+          const active = tab === t.id;
+          return (
             <button
               key={t.id}
               type="button"
-              onClick={() => setTab(t.id as 'origins' | 'pass')}
-              className={`font-mono-tabular rounded-[2px] border py-2 text-[10px] font-semibold tracking-[0.12em] transition ${
-                tab === t.id
-                  ? 'border-[#191410] bg-[#191410] text-[#F8F2E8]'
-                  : 'border-[#191410]/18 bg-white/50 text-[#191410]/75 hover:border-[#191410]/45'
+              onClick={() => setTab(t.id as 'disciplines' | 'pass')}
+              className={`font-ui relative pb-2.5 text-[12.5px] transition-opacity duration-200 ${
+                active
+                  ? 'font-medium text-[#171411] opacity-100'
+                  : 'text-[#171411] opacity-45 hover:opacity-80'
               }`}
             >
               {t.label}
+              {active && (
+                <span className="absolute right-0 -bottom-[1px] left-0 h-[1.5px] bg-[#C46326]" />
+              )}
             </button>
-          ))}
-        </div>
+          );
+        })}
+      </div>
 
-        {tab === 'origins' ? (
-          <div className="space-y-4">
-            <div className="grid grid-cols-2 gap-2">
-              {ORIGIN_DISCIPLINES.map((disc, idx) => {
-                const active = disc.id === activeDiscipline.id;
-                return (
+      {tab === 'disciplines' ? (
+        <div className="mt-2">
+          {/* Borderless 4-Row Swiss Editorial Index Accordion */}
+          <div className="divide-y divide-[#171411]/12 border-b border-[#171411]/12">
+            {ORIGIN_DISCIPLINES.map((disc) => {
+              const isOpen = expandedId === disc.id;
+              return (
+                <div
+                  key={disc.id}
+                  onMouseEnter={() => setExpandedId(disc.id)}
+                  className="py-3 transition-all duration-200"
+                >
                   <button
-                    key={disc.id}
                     type="button"
-                    onClick={() => setSelectedOrigin(disc.id)}
-                    className={`rounded-[2px] border p-2.5 text-left transition ${
-                      active
-                        ? 'border-[#D97736] bg-[#D97736]/12'
-                        : 'border-[#191410]/14 bg-white/45 hover:border-[#191410]/35'
-                    }`}
+                    onClick={() => setExpandedId(disc.id)}
+                    className="group flex w-full items-baseline justify-between gap-3 text-left focus:outline-none"
                   >
-                    <div className="font-mono-tabular text-[9px] tracking-[0.14em] text-[#D97736]">
-                      0{idx + 1}. {disc.disciplineTag}
+                    <div className="flex items-baseline gap-3">
+                      <span className="font-mono-telemetry text-[10.5px] text-[#9A4E1C]/75">
+                        {disc.disciplineTag}
+                      </span>
+                      <span
+                        className={`font-ui text-[14px] transition-transform duration-200 group-hover:translate-x-1 ${
+                          isOpen
+                            ? 'font-semibold text-[#171411]'
+                            : 'font-medium text-[#171411]/80'
+                        }`}
+                      >
+                        {disc.name}
+                      </span>
                     </div>
-                    <div className="font-zodiak mt-0.5 text-sm font-bold text-[#191410]">
-                      {disc.name}
-                    </div>
+                    <span className="font-editorial text-[14px] italic text-[#171411]/55">
+                      {disc.classicalSubtitle}
+                    </span>
                   </button>
-                );
-              })}
-            </div>
 
-            <div className="rounded-[2px] border border-[#191410]/14 bg-white/60 p-4">
-              <div className="font-mono-tabular text-[9px] font-semibold tracking-[0.18em] text-[#D97736]">
-                {activeDiscipline.era} · {activeDiscipline.classicalSubtitle}
-              </div>
-              <p className="font-satoshi mt-2 text-xs leading-relaxed text-[#191410]/80">
-                {activeDiscipline.summary}
-              </p>
-              <div className="font-mono-tabular mt-3 border-t border-[#191410]/10 pt-2 text-[10px] text-[#D97736]">
-                {activeDiscipline.valleyLink}
-              </div>
-            </div>
+                  {isOpen && (
+                    <div className="mt-2 pl-7 pr-1">
+                      <p className="font-ui text-[12.5px] leading-[1.55] text-[#171411]/70">
+                        {disc.summary}{' '}
+                        <span className="text-[#9A4E1C]">{disc.valleyLink}</span>
+                      </p>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
 
+          {/* Single Underlined Primary Trigger */}
+          <div className="mt-5">
             <button
               type="button"
               onClick={() => setTab('pass')}
-              className="arch-btn font-mono-tabular flex w-full items-center justify-between border border-[#191410] bg-[#191410] px-4 py-2.5 text-[10px] font-semibold tracking-[0.14em] text-[#F8F2E8] hover:border-[#D97736] hover:bg-[#D97736]"
+              className="font-ui inline-flex items-center gap-2 border-b border-[#171411]/55 pb-0.5 text-[13px] font-medium text-[#171411] transition-colors hover:border-[#C46326] hover:text-[#9A4E1C]"
             >
-              <span>CLAIM EXPLORER PASS · +100 XP</span>
-              <span>↗</span>
+              <span>Claim Explorer Pass (+100 pts)</span>
+              <span aria-hidden="true">→</span>
             </button>
           </div>
-        ) : (
-          <div id="section-origins-pass" className="space-y-4">
-            {pass && (
-              <div className="rounded-[2px] border border-[#F59E0B]/60 bg-[#0B111E] p-3.5 text-[#F5F2EC]">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="space-y-1">
-                    <div className="flex items-center gap-2">
-                      <MeridianLogo variant="stamp" />
-                      <div>
-                        <div className="font-mono-tabular text-[9px] tracking-[0.18em] text-[#F59E0B]">
-                          MERIDIAN EXPLORER PASS
-                        </div>
-                        <div className="font-clash text-sm font-bold text-white">{pass.name}</div>
-                      </div>
-                    </div>
-                    <div className="font-mono-tabular text-[10px] text-[#F59E0B]/85">
-                      {pass.id} · {pass.club}
-                    </div>
-                    <div className="font-mono-tabular text-[9px] text-white/75 uppercase">
-                      {pass.role} · {pass.sport}
-                    </div>
-                  </div>
-                  <div className="grid shrink-0 grid-cols-9 gap-[2px] rounded-[2px] bg-white p-1">
-                    {qrCells.map((filled, idx) => (
-                      <span
-                        key={idx}
-                        className={`h-1.5 w-1.5 ${filled ? 'bg-[#0B111E]' : 'bg-transparent'}`}
-                      />
-                    ))}
-                  </div>
-                </div>
+        </div>
+      ) : (
+        <div id="section-origins-pass" className="mt-5 space-y-5">
+          {pass && (
+            <div className="flex items-center justify-between gap-4 border-b border-[#171411]/12 pb-4">
+              <div>
+                <p className="font-mono-telemetry text-[10px] tracking-[0.14em] text-[#9A4E1C] uppercase">
+                  Active Pass · {pass.id}
+                </p>
+                <p className="font-editorial mt-0.5 text-xl text-[#171411]">{pass.name}</p>
+                <p className="font-ui text-[12px] text-[#171411]/65">
+                  {pass.club} · {pass.sport}
+                </p>
               </div>
-            )}
-
-            <form
-              onSubmit={handleSubmit}
-              className="space-y-3 rounded-[2px] border border-[#191410]/14 bg-white/55 p-4"
-            >
-              <div className="grid grid-cols-2 gap-2">
-                {(['athlete', 'explorer'] as const).map((r) => (
-                  <button
-                    key={r}
-                    type="button"
-                    onClick={() => setRole(r)}
-                    className={`font-mono-tabular rounded-[2px] border py-1.5 text-[10px] font-semibold tracking-[0.14em] uppercase transition ${
-                      role === r
-                        ? 'border-[#191410] bg-[#191410] text-[#F8F2E8]'
-                        : 'border-[#191410]/20 bg-white/60 text-[#191410]/75'
-                    }`}
-                  >
-                    {r}
-                  </button>
+              <div className="grid shrink-0 grid-cols-9 gap-[1.5px]" aria-label="Pass Matrix">
+                {qrCells.map((filled, idx) => (
+                  <span
+                    key={idx}
+                    className={`h-1.5 w-1.5 ${filled ? 'bg-[#171411]' : 'bg-transparent'}`}
+                  />
                 ))}
               </div>
+            </div>
+          )}
 
+          <form onSubmit={handleSubmit} className="space-y-4">
+            {/* Role Selector */}
+            <div className="flex items-center gap-5">
+              {(['athlete', 'explorer'] as const).map((r) => (
+                <button
+                  key={r}
+                  type="button"
+                  onClick={() => setRole(r)}
+                  className={`font-ui relative pb-1 text-[12px] capitalize transition-opacity ${
+                    role === r
+                      ? 'font-medium text-[#171411] opacity-100'
+                      : 'text-[#171411] opacity-45 hover:opacity-80'
+                  }`}
+                >
+                  {r}
+                  {role === r && (
+                    <span className="absolute right-0 bottom-0 left-0 h-[1px] bg-[#171411]" />
+                  )}
+                </button>
+              ))}
+            </div>
+
+            {/* Frameless Hairline Input */}
+            <div>
               <input
                 type="text"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="Full Name (e.g. Jonas Lind)"
-                className="font-satoshi w-full rounded-[2px] border border-[#191410]/20 bg-white/85 px-3 py-2 text-xs text-[#191410] placeholder:text-[#191410]/40 focus:border-[#D97736] focus:outline-none"
+                placeholder="Full name (e.g. Jonas Lind)"
+                className="font-ui w-full border-b border-[#171411]/25 bg-transparent py-2 text-[13.5px] text-[#171411] placeholder:text-[#171411]/40 focus:border-[#C46326] focus:outline-none"
               />
+            </div>
 
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <select
+                value={club}
+                onChange={(e) => setClub(e.target.value)}
+                aria-label="Select Club"
+                className="font-ui w-full border-b border-[#171411]/25 bg-transparent py-2 text-[13px] text-[#171411] focus:border-[#C46326] focus:outline-none"
+              >
+                {CLUBS.map((c) => (
+                  <option key={c} value={c} className="bg-[#F6F1E8] text-[#171411]">
+                    {c}
+                  </option>
+                ))}
+              </select>
+
+              {role === 'athlete' && (
                 <select
-                  value={club}
-                  onChange={(e) => setClub(e.target.value)}
-                  className="font-satoshi w-full rounded-[2px] border border-[#191410]/20 bg-white/85 px-2.5 py-2 text-xs text-[#191410] focus:outline-none"
+                  value={sport}
+                  onChange={(e) => setSport(e.target.value)}
+                  aria-label="Select Discipline"
+                  className="font-ui w-full border-b border-[#171411]/25 bg-transparent py-2 text-[13px] text-[#171411] focus:border-[#C46326] focus:outline-none"
                 >
-                  {CLUBS.map((c) => (
-                    <option key={c} value={c}>
-                      {c}
+                  {REGISTRATION_SPORTS.map((s) => (
+                    <option key={s} value={s} className="bg-[#F6F1E8] text-[#171411]">
+                      {s}
                     </option>
                   ))}
                 </select>
-
-                {role === 'athlete' && (
-                  <select
-                    value={sport}
-                    onChange={(e) => setSport(e.target.value)}
-                    className="font-satoshi w-full rounded-[2px] border border-[#191410]/20 bg-white/85 px-2.5 py-2 text-xs text-[#191410] focus:outline-none"
-                  >
-                    {REGISTRATION_SPORTS.map((s) => (
-                      <option key={s} value={s}>
-                        {s}
-                      </option>
-                    ))}
-                  </select>
-                )}
-              </div>
-
-              {role === 'athlete' && (
-                <div className="grid grid-cols-2 gap-2">
-                  {(['Club', 'Solo'] as const).map((t) => (
-                    <button
-                      key={t}
-                      type="button"
-                      onClick={() => setEntryType(t)}
-                      className={`font-mono-tabular rounded-[2px] border py-1.5 text-[10px] uppercase transition ${
-                        entryType === t
-                          ? 'border-[#D97736] bg-[#D97736]/15 font-semibold text-[#D97736]'
-                          : 'border-[#191410]/15 bg-white/50 text-[#191410]/70'
-                      }`}
-                    >
-                      {t} Entry
-                    </button>
-                  ))}
-                </div>
               )}
+            </div>
 
-              {errorMsg && <p className="font-mono-tabular text-[10px] text-[#D97736]">{errorMsg}</p>}
+            {role === 'athlete' && (
+              <div className="flex items-center gap-4 pt-1">
+                {(['Club', 'Solo'] as const).map((t) => (
+                  <button
+                    key={t}
+                    type="button"
+                    onClick={() => setEntryType(t)}
+                    className={`font-mono-telemetry text-[11px] transition-opacity ${
+                      entryType === t
+                        ? 'text-[#9A4E1C] underline underline-offset-4 opacity-100'
+                        : 'text-[#171411] opacity-45 hover:opacity-80'
+                    }`}
+                  >
+                    {t} entry
+                  </button>
+                ))}
+              </div>
+            )}
 
-              <button
-                type="submit"
-                className="arch-btn font-mono-tabular flex w-full items-center justify-between border border-[#191410] bg-[#191410] px-4 py-2.5 text-[10px] font-semibold tracking-[0.14em] text-[#F8F2E8] hover:border-[#D97736] hover:bg-[#D97736]"
-              >
-                <span>{pass ? 'UPDATE EXPLORER PASS' : 'CLAIM EXPLORER PASS · +100 XP'}</span>
-                <span>↗</span>
-              </button>
-            </form>
-          </div>
-        )}
-      </div>
+            {errorMsg && (
+              <p className="font-mono-telemetry text-[11px] text-[#B8431B]">{errorMsg}</p>
+            )}
+
+            <button
+              type="submit"
+              className="font-ui inline-flex items-center gap-2 border border-[#171411] px-5 py-2 text-[12.5px] font-medium text-[#171411] transition-colors hover:bg-[#171411] hover:text-[#F7F2E9]"
+            >
+              <span>{pass ? 'Update Explorer Pass' : 'Claim Explorer Pass · +100 pts'}</span>
+              <span aria-hidden="true">→</span>
+            </button>
+          </form>
+        </div>
+      )}
     </article>
   );
 };

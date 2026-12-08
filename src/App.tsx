@@ -34,8 +34,8 @@ const LivingValleyExperience: React.FC = () => {
   const [progress, setProgress] = useState(0);
   const [isValleyMap, setIsValleyMap] = useState(false);
   const [isAutoFlight, setIsAutoFlight] = useState(false);
-  const [isAudioOn, setIsAudioOn] = useState(false);
   const [hideText, setHideText] = useState(false);
+  const [originsTab, setOriginsTab] = useState<'disciplines' | 'pass' | undefined>(undefined);
   const [horizonTab, setHorizonTab] = useState<
     'predict' | 'checkin' | 'leaderboard' | 'vault' | 'pass' | undefined
   >(undefined);
@@ -46,30 +46,52 @@ const LivingValleyExperience: React.FC = () => {
     lastY: 0,
   });
 
-  const activeRealm = useMemo(() => {
+  // Strict single-chapter activation with uninterrupted 3D travel windows between zones
+  const activeChapterId = useMemo<RealmId | null>(() => {
     for (const r of REALMS) {
-      if (progress >= r.range[0] && progress <= r.range[1]) return r;
+      if (progress >= r.range[0] && progress <= r.range[1]) {
+        return r.id;
+      }
     }
-    return REALMS[REALMS.length - 1];
+    return null;
   }, [progress]);
 
-  // Update audio ambient synthesis smoothly when entering new realm
+  // Nearest realm context for progress indicator & ambient audio
+  const activeRealm = useMemo(() => {
+    if (activeChapterId) {
+      return REALMS.find((r) => r.id === activeChapterId) ?? REALMS[0];
+    }
+    let closest = REALMS[0];
+    let bestDist = Infinity;
+    for (const r of REALMS) {
+      const dist = Math.abs(progress - r.progress);
+      if (dist < bestDist) {
+        bestDist = dist;
+        closest = r;
+      }
+    }
+    return closest;
+  }, [activeChapterId, progress]);
+
+  // Ambient WebAudio morphs gently between valley realms
   useEffect(() => {
     audioEngine.setRealm(activeRealm.id);
   }, [activeRealm.id]);
 
-  // Sync camera frustum offset so 3D focal points center in open left 60% (desktop) or upper 42vh (mobile)
+  // Bias 3D camera target to left 60% ONLY when a chapter overlay is visible;
+  // re-center automatically during pure 3D travel beats or Hide UI mode.
   useEffect(() => {
     const updateOffset = () => {
       const isMobile = window.innerWidth < 1024;
-      engineRef.current?.setEditorialMode(!hideText && !isValleyMap, isMobile);
+      const shouldBiasCamera = !hideText && !isValleyMap && activeChapterId !== null;
+      engineRef.current?.setEditorialMode(shouldBiasCamera, isMobile);
     };
     updateOffset();
     window.addEventListener('resize', updateOffset);
     return () => window.removeEventListener('resize', updateOffset);
-  }, [hideText, isValleyMap]);
+  }, [hideText, isValleyMap, activeChapterId]);
 
-  // Project 3D anchors directly to DOM element transforms at 60fps
+  // Project Valley Map beacons to DOM elements at 60fps
   const handleAnchorsUpdate = useCallback((anchors: ProjectedAnchor[]) => {
     for (const a of anchors) {
       const btn = pinRefs.current[a.id];
@@ -133,7 +155,7 @@ const LivingValleyExperience: React.FC = () => {
     };
   }, [handleAnchorsUpdate]);
 
-  // Sync live ArenaStore scores, leaderboard & pass into 3D Stadium LED + Horizon Holograms
+  // Sync live ArenaStore scores, active pitch feed & standings into 3D LED ribbon + Horizon holograms
   useEffect(() => {
     engineRef.current?.syncScoreboard(ledHeadline, leaderboard, featuredScoreSummary, {
       points,
@@ -142,23 +164,20 @@ const LivingValleyExperience: React.FC = () => {
     });
   }, [ledHeadline, leaderboard, featuredScoreSummary, points, userRank, pass]);
 
-  // Sync Valley Map to CameraRig
+  // Sync Valley Map toggle
   useEffect(() => {
     engineRef.current?.setValleyMap(isValleyMap);
   }, [isValleyMap]);
 
-  // Stop Lenis background page scroll while Valley Map is active so drag/wheel stays inside map
+  // Lock page scroll while orbiting Valley Map
   useEffect(() => {
     const lenis = lenisRef.current;
     if (!lenis) return;
-    if (isValleyMap) {
-      lenis.stop();
-    } else {
-      lenis.start();
-    }
+    if (isValleyMap) lenis.stop();
+    else lenis.start();
   }, [isValleyMap]);
 
-  // Auto-Flight Documentary Mode
+  // Guided Auto-Flight Documentary Mode
   useEffect(() => {
     if (!isAutoFlight) return;
     if (isValleyMap) setIsValleyMap(false);
@@ -175,22 +194,16 @@ const LivingValleyExperience: React.FC = () => {
         lenis?.limit || document.documentElement.scrollHeight - window.innerHeight
       );
       const currentScroll = lenis?.targetScroll ?? window.scrollY;
-      const nextY = currentScroll + limit * 0.032 * dt;
+      const nextY = currentScroll + limit * 0.03 * dt;
 
       if (nextY >= limit - 2) {
-        if (lenis) {
-          lenis.scrollTo(limit, { immediate: true });
-        } else {
-          window.scrollTo({ top: limit });
-        }
+        if (lenis) lenis.scrollTo(limit, { immediate: true });
+        else window.scrollTo({ top: limit });
         setIsAutoFlight(false);
         return;
       }
-      if (lenis) {
-        lenis.scrollTo(nextY, { immediate: true });
-      } else {
-        window.scrollTo({ top: nextY });
-      }
+      if (lenis) lenis.scrollTo(nextY, { immediate: true });
+      else window.scrollTo({ top: nextY });
       rafId = requestAnimationFrame(step);
     };
 
@@ -212,39 +225,28 @@ const LivingValleyExperience: React.FC = () => {
     setIsAutoFlight(false);
     setHideText(false);
 
-    if (realmId === 'horizon' && (subTarget === 'points' || subTarget === 'vault')) {
-      setHorizonTab(subTarget === 'vault' ? 'vault' : 'predict');
+    if (realmId === 'origins' && subTarget === 'pass') {
+      setOriginsTab('pass');
+    } else if (realmId === 'origins') {
+      setOriginsTab('disciplines');
     }
 
-    const scrollTargetEl =
-      subTarget === 'pass'
-        ? document.getElementById('section-origins-pass')
-        : subTarget === 'points' || subTarget === 'vault'
-        ? document.getElementById('section-horizon-points')
-        : document.getElementById(`chapter-${realmId}`);
-
-    const lenis = lenisRef.current;
-    if (scrollTargetEl && lenis) {
-      lenis.dimensions.resize();
-      lenis.start();
-      const top =
-        scrollTargetEl.getBoundingClientRect().top + window.scrollY - (window.innerWidth >= 1024 ? 72 : 420);
-      lenis.scrollTo(Math.max(0, top), { duration: 1.25, force: true });
-      return;
+    if (realmId === 'horizon' && subTarget === 'points') {
+      setHorizonTab('leaderboard');
+    } else if (realmId === 'horizon' && subTarget === 'vault') {
+      setHorizonTab('vault');
+    } else if (realmId === 'horizon') {
+      setHorizonTab('predict');
     }
 
     const meta = REALMS.find((r) => r.id === realmId);
+    const lenis = lenisRef.current;
     if (meta && lenis) {
       lenis.dimensions.resize();
       const limit = Math.max(1, lenis.limit);
       lenis.start();
       lenis.scrollTo(meta.progress * limit, { duration: 1.25, force: true });
     }
-  }, []);
-
-  const handleToggleAudio = useCallback(() => {
-    const next = audioEngine.toggle();
-    setIsAudioOn(next);
   }, []);
 
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -270,23 +272,26 @@ const LivingValleyExperience: React.FC = () => {
     dragStateRef.current.active = false;
   };
 
-  const showEditorialColumn = !hideText && !isValleyMap;
+  const showEditorialStage = !hideText && !isValleyMap;
 
   return (
     <div
-      className="relative min-h-screen w-full"
+      className="relative w-full"
       onPointerMove={handlePointerMove}
       onPointerDown={handlePointerDown}
       onPointerUp={handlePointerUp}
       onPointerCancel={handlePointerUp}
     >
-      {/* Fixed 100vw x 100vh Real-Time 3D Living Valley Viewport */}
+      {/* Virtual Scroll Runway Driving Camera Spline Progress (0.0 -> 1.0) */}
+      <div className="pointer-events-none h-[560vh] w-full" aria-hidden="true" />
+
+      {/* Fixed Real-Time 3D Living Valley Viewport */}
       <div
         ref={canvasHostRef}
         className={`fixed inset-0 z-0 ${isValleyMap ? 'cursor-grab active:cursor-grabbing' : ''}`}
       />
 
-      {/* Stage 0 Front-and-Center MERIDIAN Living Arena Vista */}
+      {/* Frameless Monumental Cinema Opening */}
       <LandingStage
         progress={progress}
         isValleyMap={isValleyMap}
@@ -297,22 +302,20 @@ const LivingValleyExperience: React.FC = () => {
         }}
       />
 
-      {/* 3D Valley Map Beacons / Full-Screen 3D Hotspot Pins */}
+      {/* Valley Map Beacons Only */}
       <HotspotLayer
         isValleyMap={isValleyMap}
-        drawerOpen={showEditorialColumn && progress >= 0.06}
-        showIntroMark={progress < 0.06 && !isValleyMap}
         pinRefs={pinRefs}
         onSelectRealm={(realmId) => jumpToRealm(realmId)}
       />
 
-      {/* Top Architectural Cinema HUD */}
+      {/* Weightless Floating Top Bar */}
       <CinemaHud
         activeRealm={activeRealm}
+        activeChapterId={activeChapterId}
         progress={progress}
         isValleyMap={isValleyMap}
         isAutoFlight={isAutoFlight}
-        isAudioOn={isAudioOn}
         hideText={hideText}
         onToggleHideText={() => {
           audioEngine.playClick(480);
@@ -328,29 +331,22 @@ const LivingValleyExperience: React.FC = () => {
           setIsValleyMap(false);
           setIsAutoFlight((v) => !v);
         }}
-        onToggleAudio={handleToggleAudio}
         onJumpToRealm={jumpToRealm}
       />
 
-      {/* Single-Scroll Synchronized Editorial Column (Desktop Right 40%, Mobile Below 42vh) */}
+      {/* Fixed Spatial Editorial Stage — Single Chapter Crossfade */}
       <EditorialColumn
-        visible={showEditorialColumn}
+        activeChapterId={activeChapterId}
+        progress={progress}
+        visible={showEditorialStage}
+        originsRequestedTab={originsTab}
         horizonRequestedTab={horizonTab}
-        onToggleFull3D={() => setHideText(true)}
       />
 
-      {/* Floating [ SHOW TEXT ] Pill when in Full-Screen 3D Mode */}
-      {hideText && !isValleyMap && (
-        <button
-          type="button"
-          onClick={() => setHideText(false)}
-          className="arch-btn font-mono-tabular fixed right-5 bottom-6 z-30 border border-[#E2C074]/60 bg-[#090B10]/85 px-4 py-2 text-[10px] font-semibold tracking-[0.16em] text-[#E2C074] backdrop-blur-md hover:bg-[#E2C074] hover:text-[#090B10]"
-        >
-          [ SHOW EDITORIAL ]
-        </button>
-      )}
+      {/* Subtle Photographic Film Grain Blending Scene & DOM */}
+      <div className="film-grain pointer-events-none fixed inset-0 z-40" aria-hidden="true" />
 
-      {/* Sleek Spatial Toasts */}
+      {/* Hairline Spatial Toasts */}
       <ToastBar />
     </div>
   );

@@ -119,6 +119,8 @@ function formatNow(): string {
 }
 
 interface ArenaContextValue extends PersistedArenaState {
+  activeFeedMatchId: string;
+  setActiveFeedMatchId: (matchId: string) => void;
   toasts: ToastItem[];
   leaderboard: LeaderboardEntry[];
   userRank: number;
@@ -139,6 +141,7 @@ const ArenaContext = createContext<ArenaContextValue | null>(null);
 
 export const MeridianProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [state, setState] = useState<PersistedArenaState>(loadInitialState);
+  const [activeFeedMatchId, setActiveFeedMatchIdState] = useState<string>('match-live-football');
   const [toasts, setToasts] = useState<ToastItem[]>([]);
 
   useEffect(() => {
@@ -222,13 +225,21 @@ export const MeridianProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     [pushToast]
   );
 
+  const setActiveFeedMatchId = useCallback((matchId: string) => {
+    setActiveFeedMatchIdState(matchId);
+    audioEngine.playClick(540);
+  }, []);
+
   const lockPrediction = useCallback(
     (matchId: string, winner: string, mvp?: string, margin?: string): boolean => {
       const match = state.matches.find((m) => m.id === matchId);
-      if (!match || match.status !== 'OPEN') return false;
+      if (!match || match.status === 'COMPLETED') return false;
+      const alreadyLocked = Boolean(state.predictions[matchId]);
+      const lockBonus = alreadyLocked ? 0 : 50;
 
       setState((prev) => ({
         ...prev,
+        points: prev.points + lockBonus,
         predictions: {
           ...prev.predictions,
           [matchId]: {
@@ -241,17 +252,31 @@ export const MeridianProvider: React.FC<{ children: React.ReactNode }> = ({ chil
             earned: 0,
           },
         },
+        transactions:
+          lockBonus > 0
+            ? [
+                {
+                  id: `tx-${Date.now()}`,
+                  title: `Pick Locked · ${match.shortA} vs ${match.shortB}`,
+                  detail: `Call: ${winner}`,
+                  delta: lockBonus,
+                  timestamp: formatNow(),
+                  type: 'prediction',
+                },
+                ...prev.transactions,
+              ]
+            : prev.transactions,
       }));
 
       audioEngine.playClick(640);
       pushToast(
-        'Prediction Locked',
-        `${match.shortA} vs ${match.shortB} · Pick: ${winner}`,
+        lockBonus > 0 ? '+50 pts · Pick Locked' : 'Pick Updated',
+        `${match.shortA} vs ${match.shortB} · ${winner}`,
         '#38BDF8'
       );
       return true;
     },
-    [state.matches, pushToast]
+    [state.matches, state.predictions, pushToast]
   );
 
   const simulateFeaturedFinal = useCallback(() => {
@@ -467,16 +492,25 @@ export const MeridianProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   }, [leaderboard]);
 
   const ledHeadline = useMemo(() => {
+    const active = state.matches.find((m) => m.id === activeFeedMatchId);
     const fb = state.matches.find((m) => m.id === 'match-live-football');
     const bb = state.matches.find((m) => m.id === 'match-live-basketball');
-    const fbText = fb
-      ? `NORTHSTAR FC ${fb.scoreA} - ${fb.scoreB} IRONVALE · ${fb.clockText}`
-      : 'NORTHSTAR FC 2 - 1 IRONVALE · LIVE';
-    const bbText = bb
-      ? `SOLARIS BC ${bb.scoreA} - ${bb.scoreB} HIGHLAND · ${bb.clockText}`
-      : 'SOLARIS BC 68 - 64 HIGHLAND · Q4';
-    return `${fbText}   ◆   MERIDIAN LIVE · ELEV. 1,420M   ◆   ${bbText}   ◆   CRESTLINE 1 - 1 VANGUARD · SET 3   ◆   `;
-  }, [state.matches]);
+    const badm = state.matches.find((m) => m.id === 'match-live-badminton');
+
+    const formatFeed = (m: MatchItem) =>
+      `${m.teamA.toUpperCase()} ${m.scoreA} - ${m.scoreB} ${m.teamB.toUpperCase()} · ${m.clockText}`;
+
+    const segments: string[] = [];
+    if (active) {
+      segments.push(`ON PITCH · ${formatFeed(active)}`);
+    }
+    for (const m of [fb, bb, badm]) {
+      if (m && m.id !== activeFeedMatchId) {
+        segments.push(formatFeed(m));
+      }
+    }
+    return `${segments.join('   ◆   ')}   ◆   MERIDIAN BOWL · LIVE   ◆   `;
+  }, [state.matches, activeFeedMatchId]);
 
   const featuredScoreSummary = useMemo(() => {
     const featured = state.matches.find((m) => m.id === 'pred-northstar-ironvale');
@@ -488,6 +522,8 @@ export const MeridianProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   const value: ArenaContextValue = {
     ...state,
+    activeFeedMatchId,
+    setActiveFeedMatchId,
     toasts,
     leaderboard,
     userRank,

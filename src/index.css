@@ -1,9 +1,8 @@
 @import "tailwindcss";
 
 @theme {
-  --font-zodiak: "Zodiak", Georgia, serif;
-  --font-clash: "Clash Display", sans-serif;
-  --font-satoshi: "Satoshi", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-serif: "Instrument Serif", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
   --font-mono: "JetBrains Mono", monospace;
 }
 
@@ -12,9 +11,9 @@
   body {
     margin: 0;
     padding: 0;
-    background-color: #060a14;
-    color: #f5f2ec;
-    font-family: var(--font-satoshi);
+    background-color: #06090f;
+    color: #f5f3ee;
+    font-family: var(--font-sans);
     overflow-x: hidden;
     scrollbar-width: none;
     -ms-overflow-style: none;
@@ -27,48 +26,63 @@
   }
 }
 
-.font-zodiak {
-  font-family: var(--font-zodiak);
+.font-editorial {
+  font-family: var(--font-serif);
+  letter-spacing: -0.025em;
 }
 
-.font-clash {
-  font-family: var(--font-clash);
+.font-ui {
+  font-family: var(--font-sans);
 }
 
-.font-satoshi {
-  font-family: var(--font-satoshi);
-}
-
-.font-mono-tabular {
+.font-mono-telemetry {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
 }
 
-/* Tactile ink-inversion architectural button */
-.arch-btn {
-  position: relative;
-  overflow: hidden;
-  border-radius: 2px;
-  transition: color 220ms cubic-bezier(0.22, 1, 0.36, 1),
-    background-color 220ms cubic-bezier(0.22, 1, 0.36, 1),
-    border-color 220ms cubic-bezier(0.22, 1, 0.36, 1);
+/* Masked staggered chapter entry choreography */
+@keyframes chapter-reveal {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 16px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
 }
 
-/* Custom sleek scrollbar for horizontal archival strips */
-.editorial-scroll {
-  scrollbar-width: thin;
-  scrollbar-color: rgba(180, 160, 130, 0.28) transparent;
+.animate-chapter-reveal {
+  animation: chapter-reveal 620ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
-.editorial-scroll::-webkit-scrollbar {
-  height: 4px;
-  width: 4px;
+
+/* Subtle photographic film grain overlay blending DOM and WebGL frame */
+.film-grain {
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  opacity: 0.025;
 }
-.editorial-scroll::-webkit-scrollbar-track {
-  background: transparent;
+
+/* Subtle hairline vertical scroll indicator animation */
+@keyframes hairline-drop {
+  0% {
+    transform: scaleY(0);
+    transform-origin: top;
+    opacity: 0.2;
+  }
+  50% {
+    transform: scaleY(1);
+    transform-origin: top;
+    opacity: 0.95;
+  }
+  100% {
+    transform: scaleY(0);
+    transform-origin: bottom;
+    opacity: 0.2;
+  }
 }
-.editorial-scroll::-webkit-scrollbar-thumb {
-  background-color: rgba(180, 160, 130, 0.3);
-  border-radius: 2px;
+
+.animate-hairline-drop {
+  animation: hairline-drop 2.2s cubic-bezier(0.45, 0, 0.55, 1) infinite;
 }
 
 @keyframes pulse-ring {
@@ -90,24 +104,18 @@
   animation: pulse-ring 2.2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
 }
 
-@keyframes hairline-drop {
-  0% {
-    transform: scaleY(0);
-    transform-origin: top;
-    opacity: 0.2;
-  }
-  50% {
-    transform: scaleY(1);
-    transform-origin: top;
-    opacity: 1;
-  }
-  100% {
-    transform: scaleY(0);
-    transform-origin: bottom;
-    opacity: 0.2;
-  }
+/* Feather-thin scrollable list for fixtures/venues without browser chrome */
+.editorial-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(148, 163, 184, 0.25) transparent;
 }
-
-.animate-hairline-drop {
-  animation: hairline-drop 2.2s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+.editorial-scroll::-webkit-scrollbar {
+  height: 3px;
+  width: 3px;
+}
+.editorial-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.editorial-scroll::-webkit-scrollbar-thumb {
+  background-color: rgba(148, 163, 184, 0.25);
 }

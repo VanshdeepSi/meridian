@@ -7,24 +7,24 @@ export const ToastBar: React.FC = () => {
   const { toasts, dismissToast } = useMeridian();
 
   return (
-    <div className="pointer-events-none fixed right-4 bottom-20 z-50 flex flex-col gap-2 sm:right-6">
+    <div className="pointer-events-none fixed bottom-7 left-6 z-50 flex flex-col gap-2 sm:left-10">
       <AnimatePresence>
         {toasts.map((toast) => (
           <motion.div
             key={toast.id}
-            initial={{ opacity: 0, y: 16, scale: 0.96 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 8, scale: 0.96 }}
-            transition={{ duration: 0.25 }}
-            className="pointer-events-auto flex items-start gap-3 border border-white/15 bg-[#090F1D]/90 px-4 py-3 text-left shadow-2xl backdrop-blur-xl"
-            style={{ borderLeft: `3px solid ${toast.accent ?? '#F59E0B'}` }}
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 8 }}
+            transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
+            className="pointer-events-auto flex items-start gap-4 border-l-2 bg-[#090C12]/75 px-4 py-2.5 text-left backdrop-blur-md"
+            style={{ borderLeftColor: toast.accent ?? '#F59E0B' }}
           >
-            <div className="min-w-0 flex-1">
-              <div className="font-clash text-xs font-bold tracking-wider text-white uppercase">
+            <div className="min-w-0">
+              <div className="font-ui text-[12px] font-medium text-[#F5F3EE]">
                 {toast.title}
               </div>
               {toast.subtitle && (
-                <div className="font-mono-tabular mt-0.5 text-[11px] text-slate-300">
+                <div className="font-mono-telemetry mt-0.5 text-[10.5px] text-white/55">
                   {toast.subtitle}
                 </div>
               )}
@@ -32,8 +32,8 @@ export const ToastBar: React.FC = () => {
             <button
               type="button"
               onClick={() => dismissToast(toast.id)}
-              className="text-slate-400 transition hover:text-white"
-              aria-label="Dismiss notification"
+              className="mt-0.5 text-white/40 transition hover:text-white"
+              aria-label="Dismiss notice"
             >
               <X className="h-3.5 w-3.5" />
             </button>
