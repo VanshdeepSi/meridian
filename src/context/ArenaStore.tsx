@@ -1,57 +1,35 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import type { RealMatch, SportKey, SportsApiResponse } from '../../worker/sportsApi';
 import {
-  INITIAL_LEADERBOARD,
-  INITIAL_MATCHES,
-  LeaderboardEntry,
-  MatchItem,
-  VAULT_REWARDS,
-} from '../data/meridianData';
+  BracketFormat,
+  BracketSport,
+  BracketState,
+  createInitialBracket,
+  decodeBracketFromHash,
+  encodeBracketToHash,
+  extractNumericScore,
+  getBracketChampion,
+  recalculateBracket,
+} from '../lib/bracketEngine';
 import { audioEngine } from '../lib/audioEngine';
 
-export interface ExplorerPass {
-  id: string;
-  name: string;
-  club: string;
-  role: 'athlete' | 'explorer';
-  sport: string;
-  entryType: 'Club' | 'Solo';
-  issuedAt: string;
-}
-
-export interface PointTransaction {
-  id: string;
-  title: string;
-  detail: string;
-  delta: number;
-  timestamp: string;
-  type: 'welcome' | 'prediction' | 'checkin' | 'redemption';
-}
-
-export interface PredictionRecord {
+export interface UserPick {
   matchId: string;
-  winner: string;
-  mvp?: string;
-  margin?: string;
+  source: 'live' | 'bracket';
+  league: string;
+  homeTeam: string;
+  awayTeam: string;
+  pickedWinner: string;
+  predictedScoreA: string;
+  predictedScoreB: string;
   lockedAt: string;
-  settled: boolean;
-  earned: number;
 }
 
-export interface CheckInRecord {
-  matchId: string;
-  venue: string;
-  coordsLabel: string;
-  photoPreview: string;
-  verifiedAt: string;
-}
+export type PickGrade = 'exact' | 'correct' | 'missed' | 'pending';
 
-export interface RewardVoucher {
-  code: string;
-  itemId: string;
-  itemName: string;
-  cost: number;
-  size?: string;
-  redeemedAt: string;
+export interface GradedPick extends UserPick {
+  grade: PickGrade;
+  actualScoreLabel?: string;
 }
 
 export interface ToastItem {
@@ -61,483 +39,497 @@ export interface ToastItem {
   accent?: string;
 }
 
-interface PersistedArenaState {
-  pass: ExplorerPass | null;
-  points: number;
-  transactions: PointTransaction[];
-  matches: MatchItem[];
-  predictions: Record<string, PredictionRecord>;
-  checkIns: Record<string, CheckInRecord>;
-  vouchers: RewardVoucher[];
+export interface HorizonTelemetry {
+  accuracy: number;
+  correct: number;
+  exact: number;
+  settled: number;
+  streak: number;
+  lockedCount: number;
+  liveCount: number;
+  featuredLine: string;
+  featuredSubline: string;
+  bracketSummary: string;
 }
 
-const STORAGE_KEY = 'meridian_living_arena_v3';
+interface PersistedHubState {
+  bracket: BracketState;
+  picks: Record<string, UserPick>;
+}
 
-const DEFAULT_STATE: PersistedArenaState = {
-  pass: null,
-  points: 0,
-  transactions: [],
-  matches: INITIAL_MATCHES,
-  predictions: {},
-  checkIns: {},
-  vouchers: [],
-};
+const STORAGE_KEY = 'meridian_live_hub_v4';
 
-function loadInitialState(): PersistedArenaState {
+function loadInitialHubState(): { state: PersistedHubState; loadedFromHash: boolean } {
+  const hashBracket =
+    typeof window !== 'undefined' ? decodeBracketFromHash(window.location.hash) : null;
+
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return DEFAULT_STATE;
-    const parsed = JSON.parse(raw) as Partial<PersistedArenaState>;
+    const raw = typeof window !== 'undefined' ? localStorage.getItem(STORAGE_KEY) : null;
+    const parsed = raw ? (JSON.parse(raw) as Partial<PersistedHubState>) : {};
     return {
-      pass: parsed.pass ?? null,
-      points: typeof parsed.points === 'number' ? parsed.points : 0,
-      transactions: Array.isArray(parsed.transactions) ? parsed.transactions : [],
-      matches:
-        Array.isArray(parsed.matches) && parsed.matches.length > 0
-          ? parsed.matches
-          : INITIAL_MATCHES,
-      predictions: parsed.predictions ?? {},
-      checkIns: parsed.checkIns ?? {},
-      vouchers: Array.isArray(parsed.vouchers) ? parsed.vouchers : [],
+      state: {
+        bracket: hashBracket ?? parsed.bracket ?? createInitialBracket('ko-8', 'Football', 'Turf Cup'),
+        picks: parsed.picks ?? {},
+      },
+      loadedFromHash: Boolean(hashBracket),
     };
   } catch {
-    return DEFAULT_STATE;
+    return {
+      state: {
+        bracket: hashBracket ?? createInitialBracket('ko-8', 'Football', 'Turf Cup'),
+        picks: {},
+      },
+      loadedFromHash: Boolean(hashBracket),
+    };
   }
 }
 
-function makeCode(prefix: string): string {
-  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-  let suffix = '';
-  for (let i = 0; i < 4; i++) {
-    suffix += chars[Math.floor(Math.random() * chars.length)];
-  }
-  return `${prefix}-${suffix}`;
-}
-
-function formatNow(): string {
-  return new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-}
-
-interface ArenaContextValue extends PersistedArenaState {
-  activeFeedMatchId: string;
-  setActiveFeedMatchId: (matchId: string) => void;
-  toasts: ToastItem[];
-  leaderboard: LeaderboardEntry[];
-  userRank: number;
-  hitRate: number;
+interface ArenaContextValue {
+  feeds: Record<SportKey, RealMatch[]>;
+  feedSource: Record<SportKey, 'live' | 'fallback'>;
+  feedUpdatedAt: string | null;
+  isRefreshing: boolean;
+  refreshFeeds: () => Promise<void>;
+  activeSport: SportKey;
+  setActiveSport: (sport: SportKey) => void;
+  selectedMatchId: string | null;
+  setSelectedMatchId: (id: string) => void;
+  selectedMatch: RealMatch | null;
+  watchPartyOpen: boolean;
+  setWatchPartyOpen: (open: boolean) => void;
+  bracket: BracketState;
+  loadedFromHash: boolean;
+  setBracketMeta: (patch: { title?: string; sport?: BracketSport; format?: BracketFormat }) => void;
+  updateTeamName: (index: number, name: string) => void;
+  updateMatchScore: (matchId: string, side: 'A' | 'B', score: string) => void;
+  selectTiebreakWinner: (matchId: string, winner: string) => void;
+  resetBracket: () => void;
+  copyShareableBracketLink: () => Promise<string>;
+  picks: Record<string, UserPick>;
+  gradedPicks: GradedPick[];
+  pickStats: { accuracy: number; correct: number; exact: number; settled: number; streak: number };
+  lockPick: (
+    fixture: {
+      id: string;
+      source: 'live' | 'bracket';
+      league: string;
+      homeTeam: string;
+      awayTeam: string;
+    },
+    pickedWinner: string,
+    predictedScoreA?: string,
+    predictedScoreB?: string
+  ) => void;
+  removePick: (matchId: string) => void;
   ledHeadline: string;
-  featuredScoreSummary: string;
+  horizonTelemetry: HorizonTelemetry;
+  toasts: ToastItem[];
   pushToast: (title: string, subtitle?: string, accent?: string) => void;
   dismissToast: (id: string) => void;
-  issuePass: (payload: Omit<ExplorerPass, 'id' | 'issuedAt'>) => ExplorerPass;
-  lockPrediction: (matchId: string, winner: string, mvp?: string, margin?: string) => boolean;
-  simulateFeaturedFinal: () => void;
-  verifyVenueCheckIn: (matchId: string, coordsLabel: string, photoPreview: string) => boolean;
-  redeemReward: (itemId: string, size?: string) => RewardVoucher | null;
-  resetDemoState: () => void;
 }
 
 const ArenaContext = createContext<ArenaContextValue | null>(null);
 
 export const MeridianProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [state, setState] = useState<PersistedArenaState>(loadInitialState);
-  const [activeFeedMatchId, setActiveFeedMatchIdState] = useState<string>('match-live-football');
+  const initial = useMemo(() => loadInitialHubState(), []);
+  const [hubState, setHubState] = useState<PersistedHubState>(initial.state);
+  const [feeds, setFeeds] = useState<Record<SportKey, RealMatch[]>>({
+    football: [],
+    cricket: [],
+    basketball: [],
+  });
+  const [feedSource, setFeedSource] = useState<Record<SportKey, 'live' | 'fallback'>>({
+    football: 'live',
+    cricket: 'live',
+    basketball: 'live',
+  });
+  const [feedUpdatedAt, setFeedUpdatedAt] = useState<string | null>(null);
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const [activeSport, setActiveSport] = useState<SportKey>('football');
+  const [selectedMatchId, setSelectedMatchIdState] = useState<string | null>(null);
+  const [watchPartyOpen, setWatchPartyOpen] = useState(false);
   const [toasts, setToasts] = useState<ToastItem[]>([]);
 
   useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(hubState));
     } catch {
-      // Ignore storage quota restrictions
+      // Ignore quota restriction
     }
-  }, [state]);
-
-  useEffect(() => {
-    const timer = window.setInterval(() => {
-      setState((prev) => ({
-        ...prev,
-        matches: prev.matches.map((m) =>
-          m.status === 'OPEN' && m.kickoffSeconds > 0
-            ? { ...m, kickoffSeconds: m.kickoffSeconds - 1 }
-            : m
-        ),
-      }));
-    }, 1000);
-    return () => window.clearInterval(timer);
-  }, []);
+  }, [hubState]);
 
   const dismissToast = useCallback((id: string) => {
     setToasts((prev) => prev.filter((t) => t.id !== id));
   }, []);
 
-  const pushToast = useCallback((title: string, subtitle?: string, accent = '#F59E0B') => {
-    const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-    setToasts((prev) => [...prev.slice(-3), { id, title, subtitle, accent }]);
+  const pushToast = useCallback((title: string, subtitle?: string, accent = '#38BDF8') => {
+    const id = `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+    setToasts((prev) => [...prev.slice(-2), { id, title, subtitle, accent }]);
     window.setTimeout(() => {
       setToasts((prev) => prev.filter((t) => t.id !== id));
-    }, 4600);
+    }, 4200);
   }, []);
 
-  const issuePass = useCallback(
-    (payload: Omit<ExplorerPass, 'id' | 'issuedAt'>): ExplorerPass => {
-      let issued!: ExplorerPass;
-      let creditedWelcome = false;
+  const refreshFeeds = useCallback(async () => {
+    setIsRefreshing(true);
+    try {
+      const sports: SportKey[] = ['football', 'cricket', 'basketball'];
+      const results = await Promise.all(
+        sports.map(async (sp) => {
+          const res = await fetch(`/api/sports?sport=${sp}`);
+          if (!res.ok) throw new Error(`Feed ${sp} returned ${res.status}`);
+          return (await res.json()) as SportsApiResponse;
+        })
+      );
 
-      setState((prev) => {
-        const isFirstPass = prev.pass === null;
-        issued = {
-          ...payload,
-          id: prev.pass?.id ?? makeCode('MRD'),
-          issuedAt: formatNow(),
-        };
-        creditedWelcome = isFirstPass;
+      const nextFeeds: Record<SportKey, RealMatch[]> = {
+        football: [],
+        cricket: [],
+        basketball: [],
+      };
+      const nextSources: Record<SportKey, 'live' | 'fallback'> = {
+        football: 'live',
+        cricket: 'live',
+        basketball: 'live',
+      };
 
-        const nextTransactions = isFirstPass
-          ? [
-              {
-                id: `tx-${Date.now()}`,
-                title: 'MERIDIAN Explorer Pass Claimed',
-                detail: `${issued.id} · ${issued.club}`,
-                delta: 100,
-                timestamp: formatNow(),
-                type: 'welcome' as const,
-              },
-              ...prev.transactions,
-            ]
-          : prev.transactions;
+      for (const r of results) {
+        nextFeeds[r.sport] = r.matches;
+        nextSources[r.sport] = r.source;
+      }
 
+      setFeeds(nextFeeds);
+      setFeedSource(nextSources);
+      setFeedUpdatedAt(new Date().toISOString());
+    } catch {
+      // Retain existing feeds cleanly if transient network failure occurs
+    } finally {
+      setIsRefreshing(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void refreshFeeds();
+    const id = window.setInterval(() => {
+      void refreshFeeds();
+    }, 60_000);
+    return () => window.clearInterval(id);
+  }, [refreshFeeds]);
+
+  const allMatches = useMemo(
+    () => [...feeds.football, ...feeds.cricket, ...feeds.basketball],
+    [feeds]
+  );
+
+  // Pick a sensible initial spotlight match once feeds load
+  useEffect(() => {
+    if (selectedMatchId && allMatches.some((m) => m.id === selectedMatchId)) return;
+    const sportList = feeds[activeSport];
+    const preferred =
+      sportList.find((m) => m.phase === 'live') ??
+      sportList[0] ??
+      allMatches.find((m) => m.phase === 'live') ??
+      allMatches[0];
+    if (preferred) {
+      setSelectedMatchIdState(preferred.id);
+    }
+  }, [feeds, activeSport, allMatches, selectedMatchId]);
+
+  const selectedMatch = useMemo(() => {
+    if (selectedMatchId) {
+      const found = allMatches.find((m) => m.id === selectedMatchId);
+      if (found) return found;
+    }
+    return feeds[activeSport][0] ?? allMatches[0] ?? null;
+  }, [selectedMatchId, allMatches, feeds, activeSport]);
+
+  const setSelectedMatchId = useCallback((id: string) => {
+    setSelectedMatchIdState(id);
+    audioEngine.playClick(540);
+  }, []);
+
+  // Bracket actions
+  const setBracketMeta = useCallback(
+    (patch: { title?: string; sport?: BracketSport; format?: BracketFormat }) => {
+      setHubState((prev) => {
+        if (patch.format && patch.format !== prev.bracket.format) {
+          const fresh = createInitialBracket(
+            patch.format,
+            patch.sport ?? prev.bracket.sport,
+            patch.title ?? prev.bracket.title
+          );
+          return { ...prev, bracket: fresh };
+        }
         return {
           ...prev,
-          pass: issued,
-          points: isFirstPass ? prev.points + 100 : prev.points,
-          transactions: nextTransactions,
+          bracket: {
+            ...prev.bracket,
+            title: patch.title ?? prev.bracket.title,
+            sport: patch.sport ?? prev.bracket.sport,
+            updatedAt: new Date().toISOString(),
+          },
         };
       });
+    },
+    []
+  );
 
-      audioEngine.playChime();
-      pushToast(
-        creditedWelcome ? '+100 XP · Explorer Pass Issued' : 'Explorer Pass Updated',
-        `${issued.id} · ${issued.name}`,
-        '#F59E0B'
+  const updateTeamName = useCallback((index: number, name: string) => {
+    setHubState((prev) => {
+      const nextTeams = [...prev.bracket.teams];
+      nextTeams[index] = name;
+      const nextBracket = recalculateBracket({ ...prev.bracket, teams: nextTeams });
+      return { ...prev, bracket: nextBracket };
+    });
+  }, []);
+
+  const updateMatchScore = useCallback((matchId: string, side: 'A' | 'B', score: string) => {
+    setHubState((prev) => {
+      const nextMatches = prev.bracket.matches.map((m) =>
+        m.id === matchId
+          ? {
+              ...m,
+              scoreA: side === 'A' ? score : m.scoreA,
+              scoreB: side === 'B' ? score : m.scoreB,
+              winner: null,
+            }
+          : m
       );
-      return issued;
+      const nextBracket = recalculateBracket({ ...prev.bracket, matches: nextMatches });
+      return { ...prev, bracket: nextBracket };
+    });
+  }, []);
+
+  const selectTiebreakWinner = useCallback((matchId: string, winner: string) => {
+    setHubState((prev) => {
+      const nextMatches = prev.bracket.matches.map((m) =>
+        m.id === matchId ? { ...m, winner } : m
+      );
+      const nextBracket = recalculateBracket({ ...prev.bracket, matches: nextMatches });
+      return { ...prev, bracket: nextBracket };
+    });
+  }, []);
+
+  const resetBracket = useCallback(() => {
+    setHubState((prev) => ({
+      ...prev,
+      bracket: createInitialBracket(prev.bracket.format, prev.bracket.sport, prev.bracket.title),
+    }));
+    if (window.location.hash.includes('bracket=')) {
+      window.history.replaceState(null, '', window.location.pathname + window.location.search);
+    }
+    pushToast('Bracket Reset', 'Cleared scores cleanly for a fresh tournament.', '#2B6E7D');
+  }, [pushToast]);
+
+  const copyShareableBracketLink = useCallback(async (): Promise<string> => {
+    const encoded = encodeBracketToHash(hubState.bracket);
+    const nextUrl = `${window.location.origin}${window.location.pathname}#bracket=${encoded}`;
+    window.history.replaceState(null, '', `#bracket=${encoded}`);
+    try {
+      await navigator.clipboard.writeText(nextUrl);
+      pushToast('Shareable Bracket Link Copied', 'Anyone opening this link sees the live bracket.', '#2B6E7D');
+    } catch {
+      pushToast('Bracket URL Updated', 'Copy the address bar link to share.', '#2B6E7D');
+    }
+    return nextUrl;
+  }, [hubState.bracket, pushToast]);
+
+  // Matchday Pick actions
+  const lockPick = useCallback(
+    (
+      fixture: {
+        id: string;
+        source: 'live' | 'bracket';
+        league: string;
+        homeTeam: string;
+        awayTeam: string;
+      },
+      pickedWinner: string,
+      predictedScoreA = '',
+      predictedScoreB = ''
+    ) => {
+      setHubState((prev) => ({
+        ...prev,
+        picks: {
+          ...prev.picks,
+          [fixture.id]: {
+            matchId: fixture.id,
+            source: fixture.source,
+            league: fixture.league,
+            homeTeam: fixture.homeTeam,
+            awayTeam: fixture.awayTeam,
+            pickedWinner,
+            predictedScoreA: predictedScoreA.trim(),
+            predictedScoreB: predictedScoreB.trim(),
+            lockedAt: new Date().toISOString(),
+          },
+        },
+      }));
+      audioEngine.playChime();
+      pushToast('Matchday Pick Saved', `${fixture.homeTeam} vs ${fixture.awayTeam} · ${pickedWinner}`, '#F59E0B');
     },
     [pushToast]
   );
 
-  const setActiveFeedMatchId = useCallback((matchId: string) => {
-    setActiveFeedMatchIdState(matchId);
-    audioEngine.playClick(540);
+  const removePick = useCallback((matchId: string) => {
+    setHubState((prev) => {
+      const next = { ...prev.picks };
+      delete next[matchId];
+      return { ...prev, picks: next };
+    });
   }, []);
 
-  const lockPrediction = useCallback(
-    (matchId: string, winner: string, mvp?: string, margin?: string): boolean => {
-      const match = state.matches.find((m) => m.id === matchId);
-      if (!match || match.status === 'COMPLETED') return false;
-      const alreadyLocked = Boolean(state.predictions[matchId]);
-      const lockBonus = alreadyLocked ? 0 : 50;
+  // Automatic real result grading across live feed matches + bracket matches
+  const gradedPicks = useMemo<GradedPick[]>(() => {
+    return Object.values(hubState.picks)
+      .sort((a, b) => new Date(b.lockedAt).getTime() - new Date(a.lockedAt).getTime())
+      .map((pick) => {
+        if (pick.source === 'live') {
+          const liveMatch = allMatches.find((m) => m.id === pick.matchId);
+          if (!liveMatch || liveMatch.phase !== 'finished') {
+            return { ...pick, grade: 'pending' };
+          }
+          const nHome = extractNumericScore(liveMatch.homeScore);
+          const nAway = extractNumericScore(liveMatch.awayScore);
+          let actualWinner = 'Draw';
+          if (liveMatch.homeWinner) actualWinner = liveMatch.homeTeam;
+          else if (liveMatch.awayWinner) actualWinner = liveMatch.awayTeam;
+          else if (nHome !== null && nAway !== null) {
+            if (nHome > nAway) actualWinner = liveMatch.homeTeam;
+            else if (nAway > nHome) actualWinner = liveMatch.awayTeam;
+          }
 
-      setState((prev) => ({
-        ...prev,
-        points: prev.points + lockBonus,
-        predictions: {
-          ...prev.predictions,
-          [matchId]: {
-            matchId,
-            winner,
-            mvp,
-            margin,
-            lockedAt: formatNow(),
-            settled: false,
-            earned: 0,
-          },
-        },
-        transactions:
-          lockBonus > 0
-            ? [
-                {
-                  id: `tx-${Date.now()}`,
-                  title: `Pick Locked · ${match.shortA} vs ${match.shortB}`,
-                  detail: `Call: ${winner}`,
-                  delta: lockBonus,
-                  timestamp: formatNow(),
-                  type: 'prediction',
-                },
-                ...prev.transactions,
-              ]
-            : prev.transactions,
-      }));
+          const scoreLabel = `${liveMatch.homeScore}–${liveMatch.awayScore}`;
+          const exactMatch =
+            pick.predictedScoreA !== '' &&
+            pick.predictedScoreB !== '' &&
+            nHome !== null &&
+            nAway !== null &&
+            extractNumericScore(pick.predictedScoreA) === nHome &&
+            extractNumericScore(pick.predictedScoreB) === nAway;
 
-      audioEngine.playClick(640);
-      pushToast(
-        lockBonus > 0 ? '+50 pts · Pick Locked' : 'Pick Updated',
-        `${match.shortA} vs ${match.shortB} · ${winner}`,
-        '#38BDF8'
-      );
-      return true;
-    },
-    [state.matches, state.predictions, pushToast]
-  );
-
-  const simulateFeaturedFinal = useCallback(() => {
-    const featuredId = 'pred-northstar-ironvale';
-    const featured = state.matches.find((m) => m.id === featuredId);
-    if (!featured || !featured.simulatedFinal) return;
-
-    const result = featured.simulatedFinal;
-    const userPick = state.predictions[featuredId];
-
-    let earned = 0;
-    const breakdown: string[] = [];
-    if (userPick && !userPick.settled) {
-      if (userPick.winner === result.winner) {
-        earned += 50;
-        breakdown.push('Winner +50');
-      }
-      if (userPick.mvp && userPick.mvp === result.mvp) {
-        earned += 30;
-        breakdown.push('MVP +30');
-      }
-      if (userPick.margin && userPick.margin === result.margin) {
-        earned += 40;
-        breakdown.push('Margin +40');
-      }
-    }
-
-    setState((prev) => {
-      const nextMatches = prev.matches.map((m) => {
-        if (m.id === featuredId) {
-          return {
-            ...m,
-            status: 'COMPLETED' as const,
-            scoreA: result.scoreA,
-            scoreB: result.scoreB,
-            winner: result.winner,
-            clockText: result.clockText,
-            kickoffSeconds: 0,
-          };
+          if (exactMatch && pick.pickedWinner === actualWinner) {
+            return { ...pick, grade: 'exact', actualScoreLabel: scoreLabel };
+          }
+          if (pick.pickedWinner === actualWinner) {
+            return { ...pick, grade: 'correct', actualScoreLabel: scoreLabel };
+          }
+          return { ...pick, grade: 'missed', actualScoreLabel: scoreLabel };
         }
-        if (m.id === 'match-live-football') {
-          return {
-            ...m,
-            status: 'COMPLETED' as const,
-            scoreA: result.scoreA,
-            scoreB: result.scoreB,
-            winner: result.winner,
-            clockText: 'FULL TIME · FT',
-          };
+
+        // Bracket match grading
+        const bMatch = hubState.bracket.matches.find((m) => m.id === pick.matchId);
+        if (!bMatch || !bMatch.winner) {
+          return { ...pick, grade: 'pending' };
         }
-        return m;
+        const nA = extractNumericScore(bMatch.scoreA);
+        const nB = extractNumericScore(bMatch.scoreB);
+        const scoreLabel = `${bMatch.scoreA}–${bMatch.scoreB}`;
+        const exactMatch =
+          pick.predictedScoreA !== '' &&
+          pick.predictedScoreB !== '' &&
+          nA !== null &&
+          nB !== null &&
+          extractNumericScore(pick.predictedScoreA) === nA &&
+          extractNumericScore(pick.predictedScoreB) === nB;
+
+        if (exactMatch && pick.pickedWinner === bMatch.winner) {
+          return { ...pick, grade: 'exact', actualScoreLabel: scoreLabel };
+        }
+        if (pick.pickedWinner === bMatch.winner) {
+          return { ...pick, grade: 'correct', actualScoreLabel: scoreLabel };
+        }
+        return { ...pick, grade: 'missed', actualScoreLabel: scoreLabel };
       });
+  }, [hubState.picks, allMatches, hubState.bracket.matches]);
 
-      const nextPredictions = { ...prev.predictions };
-      if (userPick) {
-        nextPredictions[featuredId] = {
-          ...userPick,
-          settled: true,
-          earned,
-        };
-      }
+  const pickStats = useMemo(() => {
+    const settledList = gradedPicks.filter((p) => p.grade !== 'pending');
+    const exact = settledList.filter((p) => p.grade === 'exact').length;
+    const correct = settledList.filter((p) => p.grade === 'exact' || p.grade === 'correct').length;
+    const settled = settledList.length;
+    const accuracy = settled > 0 ? Math.round((correct / settled) * 100) : 0;
 
-      const nextTx = [...prev.transactions];
-      if (earned > 0) {
-        nextTx.unshift({
-          id: `tx-${Date.now()}`,
-          title: 'Match Call Settled: Northstar vs Ironvale',
-          detail: `${breakdown.join(' · ')} (${result.scoreA}-${result.scoreB})`,
-          delta: earned,
-          timestamp: formatNow(),
-          type: 'prediction',
-        });
-      }
-
-      return {
-        ...prev,
-        matches: nextMatches,
-        predictions: nextPredictions,
-        points: prev.points + earned,
-        transactions: nextTx,
-      };
-    });
-
-    audioEngine.playChime();
-    if (earned > 0) {
-      pushToast(
-        `+${earned} XP · Northstar FC Wins 3–1`,
-        `Settled: ${breakdown.join(' · ')}`,
-        '#F59E0B'
-      );
-    } else if (userPick) {
-      pushToast('Final Settled: Northstar 3–1 Ironvale', 'Call did not match final outcome.', '#D97736');
-    } else {
-      pushToast('Match Finalized: Northstar 3–1 Ironvale', 'Lock a pick before simulating to win XP.', '#38BDF8');
+    let streak = 0;
+    for (const item of settledList) {
+      if (item.grade === 'exact' || item.grade === 'correct') streak += 1;
+      else break;
     }
-  }, [state.matches, state.predictions, pushToast]);
-
-  const verifyVenueCheckIn = useCallback(
-    (matchId: string, coordsLabel: string, photoPreview: string): boolean => {
-      if (state.checkIns[matchId]) {
-        pushToast('Already Checked In', 'You already logged attendance points for this venue.', '#D97736');
-        return false;
-      }
-      const match = state.matches.find((m) => m.id === matchId);
-      if (!match) return false;
-
-      setState((prev) => ({
-        ...prev,
-        points: prev.points + 75,
-        checkIns: {
-          ...prev.checkIns,
-          [matchId]: {
-            matchId,
-            venue: match.venue,
-            coordsLabel,
-            photoPreview,
-            verifiedAt: formatNow(),
-          },
-        },
-        transactions: [
-          {
-            id: `tx-${Date.now()}`,
-            title: `Venue Check-In · ${match.venue}`,
-            detail: `${match.shortA} vs ${match.shortB} · ${coordsLabel}`,
-            delta: 75,
-            timestamp: formatNow(),
-            type: 'checkin',
-          },
-          ...prev.transactions,
-        ],
-      }));
-
-      audioEngine.playChime();
-      pushToast('+75 XP · Venue Verified', `${match.venue} telemetry logged`, '#38BDF8');
-      return true;
-    },
-    [state.checkIns, state.matches, pushToast]
-  );
-
-  const redeemReward = useCallback(
-    (itemId: string, size?: string): RewardVoucher | null => {
-      const item = VAULT_REWARDS.find((g) => g.id === itemId);
-      if (!item) return null;
-      if (state.points < item.cost) {
-        pushToast('Insufficient Balance', `Need ${item.cost - state.points} more XP for ${item.name}`, '#D97736');
-        return null;
-      }
-
-      const voucher: RewardVoucher = {
-        code: makeCode('MRD-VAULT'),
-        itemId: item.id,
-        itemName: item.name,
-        cost: item.cost,
-        size,
-        redeemedAt: formatNow(),
-      };
-
-      setState((prev) => ({
-        ...prev,
-        points: prev.points - item.cost,
-        vouchers: [voucher, ...prev.vouchers],
-        transactions: [
-          {
-            id: `tx-${Date.now()}`,
-            title: `Unlocked: ${item.name}`,
-            detail: `Voucher ${voucher.code}${size ? ` · Size ${size}` : ''}`,
-            delta: -item.cost,
-            timestamp: formatNow(),
-            type: 'redemption',
-          },
-          ...prev.transactions,
-        ],
-      }));
-
-      audioEngine.playChime();
-      pushToast(`Crest Voucher Ready · ${voucher.code}`, `${item.name} (-${item.cost} XP)`, '#F59E0B');
-      return voucher;
-    },
-    [state.points, pushToast]
-  );
-
-  const resetDemoState = useCallback(() => {
-    localStorage.removeItem(STORAGE_KEY);
-    setState(DEFAULT_STATE);
-    pushToast('Arena State Reset', 'Fresh Meridian Valley explorer profile active.', '#38BDF8');
-  }, [pushToast]);
-
-  const settledPreds = useMemo(
-    () => Object.values(state.predictions).filter((p) => p.settled),
-    [state.predictions]
-  );
-  const hitRate = useMemo(() => {
-    if (settledPreds.length === 0) return 0;
-    const hits = settledPreds.filter((p) => p.earned > 0).length;
-    return Math.round((hits / settledPreds.length) * 100);
-  }, [settledPreds]);
-
-  const leaderboard = useMemo<LeaderboardEntry[]>(() => {
-    const userRow: LeaderboardEntry = {
-      id: 'lb-user',
-      name: state.pass?.name || 'You (Explorer)',
-      club: state.pass?.club || 'Northstar FC',
-      points: state.points,
-      accuracy: hitRate || (state.points > 0 ? 100 : 0),
-      isUser: true,
-    };
-    return [...INITIAL_LEADERBOARD, userRow].sort((a, b) => b.points - a.points);
-  }, [state.pass, state.points, hitRate]);
-
-  const userRank = useMemo(() => {
-    const idx = leaderboard.findIndex((e) => e.isUser);
-    return idx >= 0 ? idx + 1 : leaderboard.length;
-  }, [leaderboard]);
+    return { accuracy, correct, exact, settled, streak };
+  }, [gradedPicks]);
 
   const ledHeadline = useMemo(() => {
-    const active = state.matches.find((m) => m.id === activeFeedMatchId);
-    const fb = state.matches.find((m) => m.id === 'match-live-football');
-    const bb = state.matches.find((m) => m.id === 'match-live-basketball');
-    const badm = state.matches.find((m) => m.id === 'match-live-badminton');
+    const spotlight = selectedMatch;
+    const otherLive = allMatches.filter((m) => m.id !== spotlight?.id && m.phase === 'live').slice(0, 3);
+    const items: RealMatch[] = spotlight ? [spotlight, ...otherLive] : allMatches.slice(0, 4);
 
-    const formatFeed = (m: MatchItem) =>
-      `${m.teamA.toUpperCase()} ${m.scoreA} - ${m.scoreB} ${m.teamB.toUpperCase()} · ${m.clockText}`;
-
-    const segments: string[] = [];
-    if (active) {
-      segments.push(`ON PITCH · ${formatFeed(active)}`);
+    if (items.length === 0) {
+      return 'MERIDIAN ARENA   ◆   SYNCING LIVE SCOREBOARD FEEDS   ◆   FOOTBALL · CRICKET · BASKETBALL   ◆   ';
     }
-    for (const m of [fb, bb, badm]) {
-      if (m && m.id !== activeFeedMatchId) {
-        segments.push(formatFeed(m));
-      }
-    }
-    return `${segments.join('   ◆   ')}   ◆   MERIDIAN BOWL · LIVE   ◆   `;
-  }, [state.matches, activeFeedMatchId]);
 
-  const featuredScoreSummary = useMemo(() => {
-    const featured = state.matches.find((m) => m.id === 'pred-northstar-ironvale');
-    if (!featured) return 'NORTHSTAR vs IRONVALE';
-    return featured.status === 'COMPLETED'
-      ? `FINAL: NSTAR ${featured.scoreA} - ${featured.scoreB} IRNV`
-      : `NORTHSTAR vs IRONVALE`;
-  }, [state.matches]);
+    const formatted = items.map(
+      (m) =>
+        `${m.league.toUpperCase()} · ${m.homeTeam.toUpperCase()} ${m.homeScore} - ${m.awayScore} ${m.awayTeam.toUpperCase()} · ${m.clockOrStatus.toUpperCase()}`
+    );
+    return `${formatted.join('   ◆   ')}   ◆   `;
+  }, [selectedMatch, allMatches]);
+
+  const horizonTelemetry = useMemo<HorizonTelemetry>(() => {
+    const liveCount = allMatches.filter((m) => m.phase === 'live').length;
+    const champ = getBracketChampion(hubState.bracket);
+    const bracketSummary = champ
+      ? `CHAMPION: ${champ.toUpperCase()}`
+      : `${hubState.bracket.title.toUpperCase()} (${hubState.bracket.format.toUpperCase()})`;
+
+    return {
+      accuracy: pickStats.accuracy,
+      correct: pickStats.correct,
+      exact: pickStats.exact,
+      settled: pickStats.settled,
+      streak: pickStats.streak,
+      lockedCount: gradedPicks.length,
+      liveCount,
+      featuredLine: selectedMatch
+        ? `${selectedMatch.homeShort} ${selectedMatch.homeScore} – ${selectedMatch.awayScore} ${selectedMatch.awayShort}`
+        : 'LIVE FEED READY',
+      featuredSubline: selectedMatch
+        ? `${selectedMatch.league} · ${selectedMatch.clockOrStatus}`
+        : 'SELECT FIXTURE IN ARENA',
+      bracketSummary,
+    };
+  }, [allMatches, hubState.bracket, pickStats, gradedPicks.length, selectedMatch]);
 
   const value: ArenaContextValue = {
-    ...state,
-    activeFeedMatchId,
-    setActiveFeedMatchId,
-    toasts,
-    leaderboard,
-    userRank,
-    hitRate,
+    feeds,
+    feedSource,
+    feedUpdatedAt,
+    isRefreshing,
+    refreshFeeds,
+    activeSport,
+    setActiveSport,
+    selectedMatchId,
+    setSelectedMatchId,
+    selectedMatch,
+    watchPartyOpen,
+    setWatchPartyOpen,
+    bracket: hubState.bracket,
+    loadedFromHash: initial.loadedFromHash,
+    setBracketMeta,
+    updateTeamName,
+    updateMatchScore,
+    selectTiebreakWinner,
+    resetBracket,
+    copyShareableBracketLink,
+    picks: hubState.picks,
+    gradedPicks,
+    pickStats,
+    lockPick,
+    removePick,
     ledHeadline,
-    featuredScoreSummary,
+    horizonTelemetry,
+    toasts,
     pushToast,
     dismissToast,
-    issuePass,
-    lockPrediction,
-    simulateFeaturedFinal,
-    verifyVenueCheckIn,
-    redeemReward,
-    resetDemoState,
   };
 
   return <ArenaContext.Provider value={value}>{children}</ArenaContext.Provider>;

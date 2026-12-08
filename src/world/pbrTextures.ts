@@ -576,7 +576,7 @@ export class LiveLedRibbon {
   private readonly canvas: HTMLCanvasElement;
   private readonly ctx: CanvasRenderingContext2D;
   private tickerText =
-    "NORTHSTAR FC 2 - 1 IRONVALE · LIVE 74'   ◆   MERIDIAN LIVE · ELEV. 1,420M   ◆   SOLARIS BC 68 - 64 HIGHLAND · Q4   ◆   CRESTLINE 1 - 1 VANGUARD   ◆   ";
+    'MERIDIAN LIVE ARENA   ◆   SYNCING MATCHDAY SCOREBOARD FEEDS   ◆   FOOTBALL · CRICKET · BASKETBALL   ◆   ';
   private scrollX = 0;
   private accumulator = 0;
 

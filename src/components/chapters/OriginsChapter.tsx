@@ -1,299 +1,257 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { CLUBS, ORIGIN_DISCIPLINES, REGISTRATION_SPORTS } from '../../data/meridianData';
-import { useMeridian } from '../../context/ArenaStore';
-
-function generateQrMatrix(seedStr: string): boolean[] {
-  const size = 9;
-  const grid = new Array<boolean>(size * size).fill(false);
-  let hash = 2166136261;
-  for (let i = 0; i < seedStr.length; i++) {
-    hash ^= seedStr.charCodeAt(i);
-    hash = Math.imul(hash, 16777619);
-  }
-  for (let y = 0; y < size; y++) {
-    for (let x = 0; x < size; x++) {
-      const inCorner = (x < 3 && y < 3) || (x > 5 && y < 3) || (x < 3 && y > 5);
-      if (inCorner) {
-        const edge = x === 0 || x === 2 || x === 6 || x === 8 || y === 0 || y === 2 || y === 6 || y === 8;
-        const center = (x === 1 && y === 1) || (x === 7 && y === 1) || (x === 1 && y === 7);
-        grid[y * size + x] = edge || center;
-      } else {
-        hash = Math.imul(hash ^ (x * 31 + y * 17), 16777619);
-        grid[y * size + x] = (hash & 1) === 1;
-      }
-    }
-  }
-  return grid;
-}
+import React, { useMemo, useState } from 'react';
+import { AtlasSportId, SPORT_SPECS, SportSpec } from '../../data/meridianData';
 
 interface OriginsChapterProps {
-  requestedTab?: 'disciplines' | 'pass';
+  focusMode: boolean;
+  onToggleFocusMode: () => void;
 }
 
-export const OriginsChapter: React.FC<OriginsChapterProps> = ({ requestedTab }) => {
-  const { pass, issuePass } = useMeridian();
-  const [tab, setTab] = useState<'disciplines' | 'pass'>('disciplines');
-  const [expandedId, setExpandedId] = useState<string>(ORIGIN_DISCIPLINES[0].id);
+const SportBlueprintSvg: React.FC<{ sport: SportSpec; unit: 'metric' | 'imperial' }> = ({
+  sport,
+  unit,
+}) => {
+  const [l1, l2, l3] = sport.diagramLabels[unit];
+  const stroke = 'rgba(23,20,17,0.72)';
+  const faint = 'rgba(23,20,17,0.22)';
+  const accent = '#C46326';
 
-  const [role, setRole] = useState<'athlete' | 'explorer'>(pass?.role ?? 'athlete');
-  const [name, setName] = useState(pass?.name ?? '');
-  const [club, setClub] = useState(pass?.club ?? CLUBS[0]);
-  const [sport, setSport] = useState<string>(
-    pass?.sport && (REGISTRATION_SPORTS as readonly string[]).includes(pass.sport)
-      ? pass.sport
-      : REGISTRATION_SPORTS[0]
+  return (
+    <div className="py-2">
+      <svg
+        viewBox="0 0 360 156"
+        className="w-full max-w-[380px]"
+        fill="none"
+        aria-label={`${sport.name} pitch diagram`}
+      >
+        {sport.id === 'football' && (
+          <>
+            <rect x="28" y="18" width="304" height="118" stroke={stroke} strokeWidth="1.2" />
+            <line x1="180" y1="18" x2="180" y2="136" stroke={stroke} strokeWidth="1" />
+            <circle cx="180" cy="77" r="22" stroke={stroke} strokeWidth="1" />
+            <circle cx="180" cy="77" r="1.8" fill={accent} />
+            <rect x="28" y="42" width="44" height="70" stroke={stroke} strokeWidth="1" />
+            <rect x="288" y="42" width="44" height="70" stroke={stroke} strokeWidth="1" />
+            <rect x="28" y="59" width="16" height="36" stroke={faint} strokeWidth="1" />
+            <rect x="316" y="59" width="16" height="36" stroke={faint} strokeWidth="1" />
+          </>
+        )}
+
+        {sport.id === 'cricket' && (
+          <>
+            <ellipse cx="180" cy="78" rx="146" ry="62" stroke={stroke} strokeWidth="1.2" />
+            <ellipse
+              cx="180"
+              cy="78"
+              rx="86"
+              ry="38"
+              stroke={stroke}
+              strokeWidth="1"
+              strokeDasharray="4 4"
+            />
+            <rect x="172" y="52" width="16" height="52" stroke={accent} strokeWidth="1.2" />
+            <line x1="168" y1="60" x2="192" y2="60" stroke={stroke} strokeWidth="1" />
+            <line x1="168" y1="96" x2="192" y2="96" stroke={stroke} strokeWidth="1" />
+          </>
+        )}
+
+        {sport.id === 'basketball' && (
+          <>
+            <rect x="28" y="20" width="304" height="116" stroke={stroke} strokeWidth="1.2" />
+            <line x1="180" y1="20" x2="180" y2="136" stroke={stroke} strokeWidth="1" />
+            <circle cx="180" cy="78" r="18" stroke={stroke} strokeWidth="1" />
+            <rect x="28" y="54" width="56" height="48" stroke={stroke} strokeWidth="1" />
+            <rect x="276" y="54" width="56" height="48" stroke={stroke} strokeWidth="1" />
+            <path d="M 28 32 A 58 58 0 0 1 28 124" stroke={accent} strokeWidth="1.1" />
+            <path d="M 332 32 A 58 58 0 0 0 332 124" stroke={accent} strokeWidth="1.1" />
+          </>
+        )}
+
+        {sport.id === 'wrestling' && (
+          <>
+            <rect x="116" y="14" width="128" height="128" stroke={faint} strokeWidth="1.1" />
+            <circle cx="180" cy="78" r="52" stroke={stroke} strokeWidth="1.2" />
+            <circle cx="180" cy="78" r="42" stroke={accent} strokeWidth="1.2" strokeDasharray="5 3" />
+            <circle cx="180" cy="78" r="10" stroke={stroke} strokeWidth="1" />
+          </>
+        )}
+
+        {sport.id === 'athletics' && (
+          <>
+            {[0, 5, 10, 15].map((off, idx) => (
+              <rect
+                key={off}
+                x={34 + off}
+                y={22 + off}
+                width={292 - off * 2}
+                height={112 - off * 2}
+                rx={56 - off}
+                stroke={idx === 0 || idx === 3 ? stroke : faint}
+                strokeWidth={idx === 0 ? '1.2' : '0.8'}
+              />
+            ))}
+            <line x1="180" y1="22" x2="180" y2="37" stroke={accent} strokeWidth="1.4" />
+          </>
+        )}
+
+        {sport.id === 'chess' && (
+          <>
+            <rect x="116" y="14" width="128" height="128" stroke={stroke} strokeWidth="1.2" />
+            {Array.from({ length: 8 }).map((_, row) =>
+              Array.from({ length: 8 }).map((__, col) =>
+                (row + col) % 2 === 1 ? (
+                  <rect
+                    key={`${row}-${col}`}
+                    x={116 + col * 16}
+                    y={14 + row * 16}
+                    width="16"
+                    height="16"
+                    fill="rgba(23,20,17,0.14)"
+                  />
+                ) : null
+              )
+            )}
+          </>
+        )}
+
+        <text
+          x="180"
+          y="152"
+          textAnchor="middle"
+          fill="#9A4E1C"
+          fontSize="10"
+          fontFamily="JetBrains Mono, monospace"
+        >
+          {l1} · {l2} · {l3}
+        </text>
+      </svg>
+    </div>
   );
-  const [entryType, setEntryType] = useState<'Club' | 'Solo'>(pass?.entryType ?? 'Club');
-  const [errorMsg, setErrorMsg] = useState('');
+};
 
-  useEffect(() => {
-    if (requestedTab) setTab(requestedTab);
-  }, [requestedTab]);
+export const OriginsChapter: React.FC<OriginsChapterProps> = ({
+  focusMode,
+  onToggleFocusMode,
+}) => {
+  const [sportId, setSportId] = useState<AtlasSportId>('football');
+  const [unit, setUnit] = useState<'metric' | 'imperial'>('metric');
 
-  const qrCells = useMemo(() => (pass ? generateQrMatrix(pass.id + pass.name) : []), [pass]);
-
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    const trimmed = name.trim();
-    if (trimmed.length < 2) {
-      setErrorMsg('Enter your full name to issue your Explorer Pass.');
-      return;
-    }
-    setErrorMsg('');
-    issuePass({
-      name: trimmed,
-      club,
-      role,
-      sport: role === 'athlete' ? sport : 'All-Valley Explorer Access',
-      entryType: role === 'athlete' ? entryType : 'Solo',
-    });
-  };
+  const spec = useMemo(
+    () => SPORT_SPECS.find((s) => s.id === sportId) ?? SPORT_SPECS[0],
+    [sportId]
+  );
 
   return (
     <article id="chapter-origins" className="text-[#171411]">
-      {/* Muted Micro-Telemetry Eyebrow */}
-      <p className="font-mono-telemetry text-[10.5px] tracking-[0.18em] text-[#9A4E1C]/85 uppercase">
-        01 · Origins
-      </p>
+      <div className="flex items-baseline justify-between gap-2">
+        <p className="font-mono-telemetry text-[10.5px] tracking-[0.18em] text-[#9A4E1C]/90 uppercase">
+          01 · Sports Atlas
+        </p>
+        <div className="flex items-center gap-3 text-[11px]">
+          <button
+            type="button"
+            onClick={() => setUnit('metric')}
+            className={`font-mono-telemetry ${
+              unit === 'metric'
+                ? 'font-semibold text-[#171411] underline underline-offset-4'
+                : 'text-[#171411]/45 hover:text-[#171411]'
+            }`}
+          >
+            m
+          </button>
+          <button
+            type="button"
+            onClick={() => setUnit('imperial')}
+            className={`font-mono-telemetry ${
+              unit === 'imperial'
+                ? 'font-semibold text-[#171411] underline underline-offset-4'
+                : 'text-[#171411]/45 hover:text-[#171411]'
+            }`}
+          >
+            ft
+          </button>
+          <span className="text-[#171411]/25" aria-hidden="true">·</span>
+          <button
+            type="button"
+            onClick={onToggleFocusMode}
+            className="font-ui whitespace-nowrap border-b border-[#171411]/40 pb-0.5 text-[#171411]/80 hover:border-[#C46326] hover:text-[#9A4E1C]"
+          >
+            {focusMode ? '3D View' : 'Focus Mode ↗'}
+          </button>
+        </div>
+      </div>
 
-      {/* Editorial Serif Headline */}
       <h2 className="font-editorial mt-2 text-[clamp(2rem,3.6vw,2.75rem)] leading-[1.06] font-normal text-[#171411]">
-        Before stadiums, there was <em className="italic">earth</em>.
+        Fields, courts &amp; <em className="italic">official rules</em>.
       </h2>
 
-      {/* Concise 2-Sentence Lead Copy */}
-      <p className="font-ui mt-3 text-[13.5px] leading-[1.6] text-[#171411]/72">
-        Before concrete and floodlights, competition happened in raked clay pits, stone courtyards, and open-air ranges. Every discipline began with bare ground and clear lines.
-      </p>
-
-      {/* Hairline 2-Tab Switcher */}
-      <div className="mt-6 flex items-center gap-6 border-b border-[#171411]/12">
-        {[
-          { id: 'disciplines', label: 'Disciplines' },
-          { id: 'pass', label: 'Explorer Pass' },
-        ].map((t) => {
-          const active = tab === t.id;
+      {/* Inline Sport Selector */}
+      <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-[#171411]/12 pb-2.5">
+        {SPORT_SPECS.map((s) => {
+          const active = s.id === spec.id;
           return (
             <button
-              key={t.id}
+              key={s.id}
               type="button"
-              onClick={() => setTab(t.id as 'disciplines' | 'pass')}
-              className={`font-ui relative pb-2.5 text-[12.5px] transition-opacity duration-200 ${
+              onClick={() => setSportId(s.id)}
+              className={`font-ui relative pb-0.5 text-[12.5px] transition-opacity ${
                 active
-                  ? 'font-medium text-[#171411] opacity-100'
-                  : 'text-[#171411] opacity-45 hover:opacity-80'
+                  ? 'font-semibold text-[#171411] opacity-100'
+                  : 'text-[#171411] opacity-45 hover:opacity-85'
               }`}
             >
-              {t.label}
+              {s.name}
               {active && (
-                <span className="absolute right-0 -bottom-[1px] left-0 h-[1.5px] bg-[#C46326]" />
+                <span className="absolute right-0 -bottom-[11px] left-0 h-[1.5px] bg-[#C46326]" />
               )}
             </button>
           );
         })}
       </div>
 
-      {tab === 'disciplines' ? (
-        <div className="mt-2">
-          {/* Borderless 4-Row Swiss Editorial Index Accordion */}
-          <div className="divide-y divide-[#171411]/12 border-b border-[#171411]/12">
-            {ORIGIN_DISCIPLINES.map((disc) => {
-              const isOpen = expandedId === disc.id;
-              return (
-                <div
-                  key={disc.id}
-                  onMouseEnter={() => setExpandedId(disc.id)}
-                  className="py-3 transition-all duration-200"
-                >
-                  <button
-                    type="button"
-                    onClick={() => setExpandedId(disc.id)}
-                    className="group flex w-full items-baseline justify-between gap-3 text-left focus:outline-none"
-                  >
-                    <div className="flex items-baseline gap-3">
-                      <span className="font-mono-telemetry text-[10.5px] text-[#9A4E1C]/75">
-                        {disc.disciplineTag}
-                      </span>
-                      <span
-                        className={`font-ui text-[14px] transition-transform duration-200 group-hover:translate-x-1 ${
-                          isOpen
-                            ? 'font-semibold text-[#171411]'
-                            : 'font-medium text-[#171411]/80'
-                        }`}
-                      >
-                        {disc.name}
-                      </span>
-                    </div>
-                    <span className="font-editorial text-[14px] italic text-[#171411]/55">
-                      {disc.classicalSubtitle}
-                    </span>
-                  </button>
+      {/* Responsive 1-col spatial / 2-col Focus Mode Grid */}
+      <div className={`mt-4 gap-8 ${focusMode ? 'grid md:grid-cols-[1fr_1.15fr]' : 'space-y-3'}`}>
+        <div>
+          <p className="font-mono-telemetry text-[10px] tracking-[0.14em] text-[#9A4E1C] uppercase">
+            {spec.governingBody}
+          </p>
+          <SportBlueprintSvg sport={spec} unit={unit} />
+        </div>
 
-                  {isOpen && (
-                    <div className="mt-2 pl-7 pr-1">
-                      <p className="font-ui text-[12.5px] leading-[1.55] text-[#171411]/70">
-                        {disc.summary}{' '}
-                        <span className="text-[#9A4E1C]">{disc.valleyLink}</span>
-                      </p>
-                    </div>
-                  )}
-                </div>
-              );
-            })}
+        <div className="divide-y divide-[#171411]/12 border-t border-[#171411]/12">
+          <div className="py-2.5">
+            <span className="font-mono-telemetry block text-[10px] text-[#171411]/50 uppercase">
+              Playing Area
+            </span>
+            <span className="font-ui mt-0.5 block text-[13px] font-medium text-[#171411]">
+              {unit === 'metric' ? spec.dimensionsMetric : spec.dimensionsImperial}
+            </span>
           </div>
-
-          {/* Single Underlined Primary Trigger */}
-          <div className="mt-5">
-            <button
-              type="button"
-              onClick={() => setTab('pass')}
-              className="font-ui inline-flex items-center gap-2 border-b border-[#171411]/55 pb-0.5 text-[13px] font-medium text-[#171411] transition-colors hover:border-[#C46326] hover:text-[#9A4E1C]"
-            >
-              <span>Claim Explorer Pass (+100 pts)</span>
-              <span aria-hidden="true">→</span>
-            </button>
+          <div className="py-2.5">
+            <span className="font-mono-telemetry block text-[10px] text-[#171411]/50 uppercase">
+              Key Markings
+            </span>
+            <span className="font-ui mt-0.5 block text-[12.5px] text-[#171411]/80">
+              {unit === 'metric' ? spec.keyMarkMetric : spec.keyMarkImperial}
+            </span>
+          </div>
+          <div className="py-2.5">
+            <span className="font-mono-telemetry block text-[10px] text-[#171411]/50 uppercase">
+              Match Duration
+            </span>
+            <span className="font-ui mt-0.5 block text-[12.5px] text-[#171411]/80">
+              {spec.duration}
+            </span>
+          </div>
+          <div className="py-2.5">
+            <span className="font-mono-telemetry block text-[10px] text-[#171411]/50 uppercase">
+              Scoring &amp; Tiebreak
+            </span>
+            <span className="font-ui mt-0.5 block text-[12.5px] leading-[1.5] text-[#171411]/80">
+              {spec.scoringRules} {spec.tiebreak}
+            </span>
           </div>
         </div>
-      ) : (
-        <div id="section-origins-pass" className="mt-5 space-y-5">
-          {pass && (
-            <div className="flex items-center justify-between gap-4 border-b border-[#171411]/12 pb-4">
-              <div>
-                <p className="font-mono-telemetry text-[10px] tracking-[0.14em] text-[#9A4E1C] uppercase">
-                  Active Pass · {pass.id}
-                </p>
-                <p className="font-editorial mt-0.5 text-xl text-[#171411]">{pass.name}</p>
-                <p className="font-ui text-[12px] text-[#171411]/65">
-                  {pass.club} · {pass.sport}
-                </p>
-              </div>
-              <div className="grid shrink-0 grid-cols-9 gap-[1.5px]" aria-label="Pass Matrix">
-                {qrCells.map((filled, idx) => (
-                  <span
-                    key={idx}
-                    className={`h-1.5 w-1.5 ${filled ? 'bg-[#171411]' : 'bg-transparent'}`}
-                  />
-                ))}
-              </div>
-            </div>
-          )}
-
-          <form onSubmit={handleSubmit} className="space-y-4">
-            {/* Role Selector */}
-            <div className="flex items-center gap-5">
-              {(['athlete', 'explorer'] as const).map((r) => (
-                <button
-                  key={r}
-                  type="button"
-                  onClick={() => setRole(r)}
-                  className={`font-ui relative pb-1 text-[12px] capitalize transition-opacity ${
-                    role === r
-                      ? 'font-medium text-[#171411] opacity-100'
-                      : 'text-[#171411] opacity-45 hover:opacity-80'
-                  }`}
-                >
-                  {r}
-                  {role === r && (
-                    <span className="absolute right-0 bottom-0 left-0 h-[1px] bg-[#171411]" />
-                  )}
-                </button>
-              ))}
-            </div>
-
-            {/* Frameless Hairline Input */}
-            <div>
-              <input
-                type="text"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="Full name (e.g. Jonas Lind)"
-                className="font-ui w-full border-b border-[#171411]/25 bg-transparent py-2 text-[13.5px] text-[#171411] placeholder:text-[#171411]/40 focus:border-[#C46326] focus:outline-none"
-              />
-            </div>
-
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <select
-                value={club}
-                onChange={(e) => setClub(e.target.value)}
-                aria-label="Select Club"
-                className="font-ui w-full border-b border-[#171411]/25 bg-transparent py-2 text-[13px] text-[#171411] focus:border-[#C46326] focus:outline-none"
-              >
-                {CLUBS.map((c) => (
-                  <option key={c} value={c} className="bg-[#F6F1E8] text-[#171411]">
-                    {c}
-                  </option>
-                ))}
-              </select>
-
-              {role === 'athlete' && (
-                <select
-                  value={sport}
-                  onChange={(e) => setSport(e.target.value)}
-                  aria-label="Select Discipline"
-                  className="font-ui w-full border-b border-[#171411]/25 bg-transparent py-2 text-[13px] text-[#171411] focus:border-[#C46326] focus:outline-none"
-                >
-                  {REGISTRATION_SPORTS.map((s) => (
-                    <option key={s} value={s} className="bg-[#F6F1E8] text-[#171411]">
-                      {s}
-                    </option>
-                  ))}
-                </select>
-              )}
-            </div>
-
-            {role === 'athlete' && (
-              <div className="flex items-center gap-4 pt-1">
-                {(['Club', 'Solo'] as const).map((t) => (
-                  <button
-                    key={t}
-                    type="button"
-                    onClick={() => setEntryType(t)}
-                    className={`font-mono-telemetry text-[11px] transition-opacity ${
-                      entryType === t
-                        ? 'text-[#9A4E1C] underline underline-offset-4 opacity-100'
-                        : 'text-[#171411] opacity-45 hover:opacity-80'
-                    }`}
-                  >
-                    {t} entry
-                  </button>
-                ))}
-              </div>
-            )}
-
-            {errorMsg && (
-              <p className="font-mono-telemetry text-[11px] text-[#B8431B]">{errorMsg}</p>
-            )}
-
-            <button
-              type="submit"
-              className="font-ui inline-flex items-center gap-2 border border-[#171411] px-5 py-2 text-[12.5px] font-medium text-[#171411] transition-colors hover:bg-[#171411] hover:text-[#F7F2E9]"
-            >
-              <span>{pass ? 'Update Explorer Pass' : 'Claim Explorer Pass · +100 pts'}</span>
-              <span aria-hidden="true">→</span>
-            </button>
-          </form>
-        </div>
-      )}
+      </div>
     </article>
   );
 };

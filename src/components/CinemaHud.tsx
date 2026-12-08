@@ -10,10 +10,11 @@ interface CinemaHudProps {
   isValleyMap: boolean;
   isAutoFlight: boolean;
   hideText: boolean;
+  focusMode: boolean;
   onToggleHideText: () => void;
   onToggleValleyMap: () => void;
   onToggleAutoFlight: () => void;
-  onJumpToRealm: (realm: RealmId, subTarget?: string) => void;
+  onJumpToRealm: (realm: RealmId) => void;
 }
 
 export const CinemaHud: React.FC<CinemaHudProps> = ({
@@ -23,14 +24,14 @@ export const CinemaHud: React.FC<CinemaHudProps> = ({
   isValleyMap,
   isAutoFlight,
   hideText,
+  focusMode,
   onToggleHideText,
   onToggleValleyMap,
   onToggleAutoFlight,
   onJumpToRealm,
 }) => {
-  const { points } = useMeridian();
+  const { horizonTelemetry } = useMeridian();
   const displayChapter = activeChapterId ?? activeRealm.id;
-  const activeIdx = Math.max(0, REALMS.findIndex((r) => r.id === displayChapter));
 
   return (
     <>
@@ -38,12 +39,12 @@ export const CinemaHud: React.FC<CinemaHudProps> = ({
         className="pointer-events-none fixed top-0 right-0 left-0 z-30"
         style={{
           background:
-            'linear-gradient(180deg, rgba(6,8,12,0.62) 0%, rgba(6,8,12,0.24) 68%, rgba(6,8,12,0) 100%)',
+            'linear-gradient(180deg, rgba(6,8,12,0.68) 0%, rgba(6,8,12,0.28) 70%, rgba(6,8,12,0) 100%)',
         }}
       >
-        <div className="mx-auto flex h-16 max-w-[1800px] items-center justify-between gap-4 px-5 sm:px-8 lg:px-12">
-          {/* Left: Minimal Wordmark + Hairline Divider + Muted Telemetry */}
-          <div className="pointer-events-auto flex items-center gap-3.5">
+        <div className="mx-auto flex h-16 max-w-[1800px] items-center justify-between gap-3 px-4 sm:px-8 lg:px-12">
+          {/* Left: Minimal Wordmark + Coordinates */}
+          <div className="pointer-events-auto flex items-center gap-3">
             <button
               type="button"
               onClick={() => onJumpToRealm('origins')}
@@ -52,28 +53,28 @@ export const CinemaHud: React.FC<CinemaHudProps> = ({
             >
               <MeridianLogo variant="wordmark" />
             </button>
-            <span className="hidden h-3.5 w-px bg-white/25 md:block" aria-hidden="true" />
-            <span className="font-mono-telemetry hidden text-[10.5px] tracking-[0.14em] text-white/60 md:inline">
+            <span className="hidden h-3.5 w-px bg-white/25 xl:block" aria-hidden="true" />
+            <span className="font-mono-telemetry hidden text-[10.5px] tracking-[0.14em] text-white/60 xl:inline">
               32.24° N · 77.18° E
             </span>
           </div>
 
-          {/* Center: Borderless Inline Chapter Rail with Gliding 1px Bottom Indicator */}
+          {/* Center: Instant 1-Click Utility Navigation Rail */}
           <nav
-            aria-label="Chapters"
-            className="pointer-events-auto relative hidden items-center gap-6 lg:flex"
+            aria-label="Workspace Tools"
+            className="pointer-events-auto relative hidden items-center gap-5 lg:flex"
           >
             {REALMS.map((r, i) => {
-              const isActive = r.id === displayChapter && progress >= 0.05;
+              const isActive = r.id === displayChapter && (progress >= 0.05 || focusMode);
               return (
                 <button
                   key={r.id}
                   type="button"
                   onClick={() => onJumpToRealm(r.id)}
-                  className={`font-ui relative py-1.5 text-[12px] tracking-[0.04em] transition-opacity duration-300 focus:outline-none ${
+                  className={`font-ui relative whitespace-nowrap py-1.5 text-[12px] tracking-[0.03em] transition-opacity duration-300 focus:outline-none ${
                     isActive
                       ? 'font-medium text-white opacity-100'
-                      : 'text-white opacity-50 hover:opacity-85'
+                      : 'text-white opacity-55 hover:opacity-90'
                   }`}
                 >
                   <span className="font-mono-telemetry mr-1.5 text-[10px] opacity-65">
@@ -94,20 +95,20 @@ export const CinemaHud: React.FC<CinemaHudProps> = ({
             })}
           </nav>
 
-          {/* Compact mobile chapter rail */}
+          {/* Compact mobile quick-jump rail */}
           <nav
-            aria-label="Mobile Chapters"
-            className="pointer-events-auto flex items-center gap-3 lg:hidden"
+            aria-label="Mobile Tools"
+            className="pointer-events-auto flex items-center gap-2.5 lg:hidden"
           >
             {REALMS.map((r, i) => {
-              const isActive = r.id === displayChapter && progress >= 0.05;
+              const isActive = r.id === displayChapter && (progress >= 0.05 || focusMode);
               return (
                 <button
                   key={r.id}
                   type="button"
                   onClick={() => onJumpToRealm(r.id)}
                   className={`font-mono-telemetry relative py-1 text-[10.5px] transition-opacity ${
-                    isActive ? 'text-white opacity-100' : 'text-white opacity-45'
+                    isActive ? 'text-white opacity-100' : 'text-white opacity-50'
                   }`}
                 >
                   0{i + 1}
@@ -122,8 +123,8 @@ export const CinemaHud: React.FC<CinemaHudProps> = ({
             })}
           </nav>
 
-          {/* Right: Quiet Text-Only Inline Controls Separated by Middots */}
-          <div className="pointer-events-auto flex items-center gap-2.5 text-[12px] text-white/80">
+          {/* Right: Text-Only Inline Controls + Live Telemetry Readout */}
+          <div className="pointer-events-auto flex items-center gap-2 text-[11.5px] text-white/80 sm:gap-2.5 sm:text-[12px]">
             <button
               type="button"
               onClick={onToggleValleyMap}
@@ -133,7 +134,7 @@ export const CinemaHud: React.FC<CinemaHudProps> = ({
             >
               Map
             </button>
-            <span className="text-white/30" aria-hidden="true">·</span>
+            <span className="hidden text-white/30 sm:inline" aria-hidden="true">·</span>
             <button
               type="button"
               onClick={onToggleAutoFlight}
@@ -143,11 +144,11 @@ export const CinemaHud: React.FC<CinemaHudProps> = ({
             >
               {isAutoFlight ? 'Pause Flight' : 'Auto-Flight'}
             </button>
-            <span className="hidden text-white/30 sm:inline" aria-hidden="true">·</span>
+            <span className="text-white/30" aria-hidden="true">·</span>
             <button
               type="button"
               onClick={onToggleHideText}
-              className={`transition-opacity duration-200 hover:text-white ${
+              className={`whitespace-nowrap transition-opacity duration-200 hover:text-white ${
                 hideText ? 'text-[#F59E0B] opacity-100' : 'opacity-70 hover:opacity-100'
               }`}
             >
@@ -156,32 +157,30 @@ export const CinemaHud: React.FC<CinemaHudProps> = ({
             <span className="text-white/30" aria-hidden="true">·</span>
             <button
               type="button"
-              onClick={() => onJumpToRealm('horizon', 'points')}
-              className="font-mono-telemetry text-[11px] text-white/75 transition-colors hover:text-[#F59E0B]"
-              title="Open Horizon Standings & Vault"
+              onClick={() => onJumpToRealm('arena')}
+              className="font-mono-telemetry whitespace-nowrap text-[11px] text-[#38BDF8] transition-colors hover:text-white"
+              title="Jump to Live Arena Scoreboard"
             >
-              {points} pts
+              {horizonTelemetry.liveCount} live
             </button>
           </div>
         </div>
       </header>
 
-      {/* Quiet Valley Map orbital hint without box clutter */}
       {isValleyMap && (
         <div className="pointer-events-none fixed top-20 left-1/2 z-20 -translate-x-1/2 text-center">
           <p className="font-mono-telemetry text-[10.5px] tracking-[0.18em] text-white/75 uppercase">
-            Drag to orbit · Select a beacon
+            Drag to orbit · Select a tool beacon
           </p>
         </div>
       )}
 
-      {/* Hairline valley progress filament */}
-      {progress >= 0.04 && (
+      {progress >= 0.04 && !focusMode && (
         <div className="pointer-events-none fixed right-0 bottom-0 left-0 z-20 h-[1px] bg-white/10">
           <div
             className="h-full transition-[width] duration-100"
             style={{
-              width: `${Math.round(((activeIdx + 1) / REALMS.length) * 0 + progress * 1000) / 10}%`,
+              width: `${Math.round(progress * 1000) / 10}%`,
               backgroundColor: activeRealm.accent,
             }}
           />

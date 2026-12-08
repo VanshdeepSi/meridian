@@ -1,13 +1,22 @@
 import * as THREE from 'three';
 import { createBasaltTitaniumPBR, HologramDisplay } from '../pbrTextures';
 
+export interface HorizonTelemetrySnapshot {
+  accuracy: number;
+  correct: number;
+  exact: number;
+  settled: number;
+  streak: number;
+  lockedCount: number;
+  liveCount: number;
+  featuredLine: string;
+  featuredSubline: string;
+  bracketSummary: string;
+}
+
 export interface HorizonRealmHandle {
   group: THREE.Group;
-  updateHolograms: (
-    leaders: Array<{ name: string; club: string; points: number }>,
-    featuredScore: string,
-    userStats: { points: number; rank: number; passId: string | null }
-  ) => void;
+  updateHolograms: (telemetry: HorizonTelemetrySnapshot) => void;
   update: (elapsed: number) => void;
   dispose: () => void;
 }
@@ -262,18 +271,18 @@ export function buildHorizonRealm(): HorizonRealmHandle {
 
   // 4. Three Floating Diegetic 3D Holographic Glass Panels
   const holoLeaders = new HologramDisplay(
-    'TOP CONTENDERS',
-    ['#1  Maya · 345 PTS', '#2  Lucas · 310 PTS', '#3  Soren · 275 PTS', 'YOU · SYNCING...'],
+    'MATCHDAY ACCURACY',
+    ['ACCURACY: --%', 'EXACT SCORES: 0', 'STREAK: 0', 'LOCKED PICKS: 0'],
     '#F59E0B'
   );
   const holoMatch = new HologramDisplay(
-    'PREDICTION PULSE',
-    ['NORTHSTAR vs IRONVALE', 'FOOTBALL SEMI-FINAL', 'PICK WINNER +50 XP', 'BONUS PICKS +70 XP'],
+    'LIVE FIXTURE SYNC',
+    ['MERIDIAN ARENA', 'FOOTBALL · CRICKET · NBA', 'CLICK FIXTURE TO PROJECT', '60S EDGE REFRESH'],
     '#38BDF8'
   );
   const holoTelemetry = new HologramDisplay(
     'HORIZON TELEMETRY',
-    ['PASS: UNCLAIMED', 'CHECK-INS: +75 XP/VENUE', 'VAULT: 4 REWARDS READY', 'MERIDIAN VALLEY · 32.24°N'],
+    ['LIVE MATCHES: SYNCING', 'BRACKET: TURF CUP', 'PICKS: READY', 'MERIDIAN · 32.24°N'],
     '#38BDF8'
   );
   disposables.push(holoLeaders, holoMatch, holoTelemetry);
@@ -349,30 +358,40 @@ export function buildHorizonRealm(): HorizonRealmHandle {
   amberRimLight.position.set(0, 3.8, 6);
   deck.add(amberRimLight);
 
-  const updateHolograms = (
-    leaders: Array<{ name: string; club: string; points: number }>,
-    featuredScore: string,
-    userStats: { points: number; rank: number; passId: string | null }
-  ): void => {
-    const topLines = leaders
-      .slice(0, 3)
-      .map((l, idx) => `#${idx + 1} ${l.name.split(' ')[0]} · ${l.points} XP`);
-    topLines.push(`YOU · RANK #${userStats.rank} · ${userStats.points} XP`);
-    holoLeaders.renderContent('TOP CONTENDERS', topLines, '#F59E0B');
+  const updateHolograms = (telemetry: HorizonTelemetrySnapshot): void => {
+    const accLabel =
+      telemetry.settled > 0
+        ? `ACCURACY: ${telemetry.accuracy}% (${telemetry.correct}/${telemetry.settled})`
+        : 'ACCURACY: AWAITING RESULTS';
+    holoLeaders.renderContent(
+      'MATCHDAY ACCURACY',
+      [
+        accLabel,
+        `EXACT SCORES: ${telemetry.exact}`,
+        `CURRENT STREAK: ${telemetry.streak}`,
+        `LOCKED PICKS: ${telemetry.lockedCount}`,
+      ],
+      '#F59E0B'
+    );
 
     holoMatch.renderContent(
-      'PREDICTION PULSE',
-      [featuredScore, 'PICK WINNER +50 XP', 'BONUS PICKS +70 XP', 'LIVE LEADERBOARD SYNC'],
+      'LIVE FIXTURE SYNC',
+      [
+        telemetry.featuredLine,
+        telemetry.featuredSubline.toUpperCase(),
+        '3D BOWL LED CONNECTED',
+        '60S EDGE REFRESH ACTIVE',
+      ],
       '#38BDF8'
     );
 
     holoTelemetry.renderContent(
       'HORIZON TELEMETRY',
       [
-        userStats.passId ? `PASS: ${userStats.passId}` : 'PASS: CLAIM AT ORIGINS',
-        `BALANCE: ${userStats.points} XP`,
-        'CHECK-IN: +75 XP/VENUE',
-        'MERIDIAN VALLEY · 32.24°N',
+        `LIVE FIXTURES: ${telemetry.liveCount}`,
+        telemetry.bracketSummary.slice(0, 26),
+        `PICKS LOGGED: ${telemetry.lockedCount}`,
+        'MERIDIAN · 32.24°N · 77.18°E',
       ],
       '#38BDF8'
     );

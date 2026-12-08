@@ -7,7 +7,7 @@ export const ToastBar: React.FC = () => {
   const { toasts, dismissToast } = useMeridian();
 
   return (
-    <div className="pointer-events-none fixed bottom-7 left-6 z-50 flex flex-col gap-2 sm:left-10">
+    <div className="pointer-events-none fixed top-16 right-4 z-50 flex max-w-[calc(100vw-32px)] flex-col gap-2 sm:top-auto sm:right-auto sm:bottom-7 sm:left-10">
       <AnimatePresence>
         {toasts.map((toast) => (
           <motion.div

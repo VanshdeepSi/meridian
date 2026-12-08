@@ -13,7 +13,7 @@ import { VegetationSystem } from './vegetation';
 import { buildOriginsRealm } from './realms/buildOrigins';
 import { buildGroundsRealm } from './realms/buildGrounds';
 import { buildArenaRealm } from './realms/buildArena';
-import { buildHorizonRealm } from './realms/buildHorizon';
+import { buildHorizonRealm, HorizonTelemetrySnapshot } from './realms/buildHorizon';
 
 const CinemaLensShader = {
   uniforms: {
@@ -175,14 +175,9 @@ export class WorldEngine {
     this.cameraRig.setEditorialMode(active, isMobile);
   }
 
-  public syncScoreboard(
-    ledHeadline: string,
-    leaders: Array<{ name: string; club: string; points: number }>,
-    featuredScore: string,
-    userStats: { points: number; rank: number; passId: string | null }
-  ): void {
+  public syncScoreboard(ledHeadline: string, telemetry: HorizonTelemetrySnapshot): void {
     this.arena.setLedHeadline(ledHeadline);
-    this.horizon.updateHolograms(leaders, featuredScore, userStats);
+    this.horizon.updateHolograms(telemetry);
   }
 
   private handleResize = (): void => {
