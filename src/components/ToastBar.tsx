@@ -1,10 +1,10 @@
 import React from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { X } from 'lucide-react';
-import { useUrja } from '../context/UrjaStore';
+import { useMeridian } from '../context/ArenaStore';
 
 export const ToastBar: React.FC = () => {
-  const { toasts, dismissToast } = useUrja();
+  const { toasts, dismissToast } = useMeridian();
 
   return (
     <div className="pointer-events-none fixed right-4 bottom-20 z-50 flex flex-col gap-2 sm:right-6">
@@ -17,10 +17,10 @@ export const ToastBar: React.FC = () => {
             exit={{ opacity: 0, y: 8, scale: 0.96 }}
             transition={{ duration: 0.25 }}
             className="pointer-events-auto flex items-start gap-3 border border-white/15 bg-[#090F1D]/90 px-4 py-3 text-left shadow-2xl backdrop-blur-xl"
-            style={{ borderLeft: `3px solid ${toast.accent ?? '#E8B954'}` }}
+            style={{ borderLeft: `3px solid ${toast.accent ?? '#F59E0B'}` }}
           >
             <div className="min-w-0 flex-1">
-              <div className="font-syne text-xs font-bold tracking-wider text-white uppercase">
+              <div className="font-clash text-xs font-bold tracking-wider text-white uppercase">
                 {toast.title}
               </div>
               {toast.subtitle && (

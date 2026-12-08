@@ -4,16 +4,16 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
-import { RealmId } from '../data/urjaData';
+import { RealmId } from '../data/meridianData';
 import { AtmosphereSystem } from './atmosphere';
 import { CinemaCameraRig, ProjectedAnchor } from './cameraRig';
 import { NatureSystem } from './nature';
 import { createValleyTerrain } from './terrain';
 import { VegetationSystem } from './vegetation';
-import { buildAadiRealm } from './realms/buildAadi';
-import { buildVirasatRealm } from './realms/buildVirasat';
-import { buildUdaanRealm } from './realms/buildUdaan';
-import { buildVijayRealm } from './realms/buildVijay';
+import { buildOriginsRealm } from './realms/buildOrigins';
+import { buildGroundsRealm } from './realms/buildGrounds';
+import { buildArenaRealm } from './realms/buildArena';
+import { buildHorizonRealm } from './realms/buildHorizon';
 
 const CinemaLensShader = {
   uniforms: {
@@ -78,10 +78,10 @@ export class WorldEngine {
   private readonly terrain: THREE.Mesh;
   private readonly nature: NatureSystem;
   private readonly vegetation: VegetationSystem;
-  private readonly aadi: ReturnType<typeof buildAadiRealm>;
-  private readonly virasat: ReturnType<typeof buildVirasatRealm>;
-  private readonly udaan: ReturnType<typeof buildUdaanRealm>;
-  private readonly vijay: ReturnType<typeof buildVijayRealm>;
+  private readonly origins: ReturnType<typeof buildOriginsRealm>;
+  private readonly grounds: ReturnType<typeof buildGroundsRealm>;
+  private readonly arena: ReturnType<typeof buildArenaRealm>;
+  private readonly horizon: ReturnType<typeof buildHorizonRealm>;
 
   private readonly clock = new THREE.Clock();
   private readonly callbacks: WorldEngineCallbacks;
@@ -125,13 +125,12 @@ export class WorldEngine {
     this.vegetation = new VegetationSystem();
     this.scene.add(this.nature.group, this.vegetation.group);
 
-    this.aadi = buildAadiRealm();
-    this.virasat = buildVirasatRealm();
-    this.udaan = buildUdaanRealm();
-    this.vijay = buildVijayRealm();
-    this.scene.add(this.aadi.group, this.virasat.group, this.udaan.group, this.vijay.group);
+    this.origins = buildOriginsRealm();
+    this.grounds = buildGroundsRealm();
+    this.arena = buildArenaRealm();
+    this.horizon = buildHorizonRealm();
+    this.scene.add(this.origins.group, this.grounds.group, this.arena.group, this.horizon.group);
 
-    // Cinema Post-Processing Stack
     this.composer = new EffectComposer(this.renderer);
     this.composer.addPass(new RenderPass(this.scene, this.cameraRig.camera));
 
@@ -178,12 +177,12 @@ export class WorldEngine {
 
   public syncScoreboard(
     ledHeadline: string,
-    leaders: Array<{ name: string; college: string; points: number }>,
+    leaders: Array<{ name: string; club: string; points: number }>,
     featuredScore: string,
     userStats: { points: number; rank: number; passId: string | null }
   ): void {
-    this.udaan.setLedHeadline(ledHeadline);
-    this.vijay.updateHolograms(leaders, featuredScore, userStats);
+    this.arena.setLedHeadline(ledHeadline);
+    this.horizon.updateHolograms(leaders, featuredScore, userStats);
   }
 
   private handleResize = (): void => {
@@ -208,7 +207,6 @@ export class WorldEngine {
 
     const progress = this.cameraRig.update(delta, elapsed);
 
-    // Calibrated ACES Filmic exposure per era (1.06 dawn -> 0.98 afternoon -> 1.12 twilight -> 1.20 night)
     let exposure = 1.06;
     if (progress < 0.33) {
       exposure = THREE.MathUtils.lerp(1.06, 0.98, progress / 0.33);
@@ -219,13 +217,11 @@ export class WorldEngine {
     }
     this.renderer.toneMappingExposure = exposure;
 
-    // Refined bloom strictly kissing sun water-glints, fire, floodlights, LEDs & VIJAY accents
     const nightWeight = THREE.MathUtils.smoothstep(progress, 0.48, 0.72);
     this.bloomPass.threshold = THREE.MathUtils.lerp(0.92, 0.86, nightWeight);
     this.bloomPass.strength = THREE.MathUtils.lerp(0.28, 0.36, nightWeight);
     this.bloomPass.radius = 0.5;
 
-    // Velocity-sensitive micro-chromatic-aberration <= 0.0018
     const targetChromatic = Math.min(0.0018, 0.00035 + Math.abs(this.scrollVelocity) * 0.00004);
     this.lensPass.uniforms.uChromatic.value = THREE.MathUtils.lerp(
       this.lensPass.uniforms.uChromatic.value,
@@ -239,10 +235,10 @@ export class WorldEngine {
 
     this.nature.update(elapsed, progress);
     this.vegetation.update(elapsed, progress);
-    this.aadi.update(elapsed);
-    this.virasat.update(elapsed);
-    this.udaan.update(delta, elapsed);
-    this.vijay.update(elapsed);
+    this.origins.update(elapsed);
+    this.grounds.update(elapsed);
+    this.arena.update(delta, elapsed);
+    this.horizon.update(elapsed);
 
     this.composer.render();
 
@@ -259,10 +255,10 @@ export class WorldEngine {
     cancelAnimationFrame(this.rafId);
     window.removeEventListener('resize', this.handleResize);
 
-    this.aadi.dispose();
-    this.virasat.dispose();
-    this.udaan.dispose();
-    this.vijay.dispose();
+    this.origins.dispose();
+    this.grounds.dispose();
+    this.arena.dispose();
+    this.horizon.dispose();
     this.vegetation.dispose();
     this.nature.dispose();
     this.atmosphere.dispose();

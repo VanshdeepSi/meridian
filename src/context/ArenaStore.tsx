@@ -1,20 +1,20 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import {
-  GOODIES_CATALOG,
   INITIAL_LEADERBOARD,
   INITIAL_MATCHES,
   LeaderboardEntry,
   MatchItem,
-} from '../data/urjaData';
+  VAULT_REWARDS,
+} from '../data/meridianData';
 import { audioEngine } from '../lib/audioEngine';
 
-export interface UrjaPass {
+export interface ExplorerPass {
   id: string;
   name: string;
-  college: string;
-  role: 'athlete' | 'spectator';
+  club: string;
+  role: 'athlete' | 'explorer';
   sport: string;
-  entryType: 'Team' | 'Solo';
+  entryType: 'Club' | 'Solo';
   issuedAt: string;
 }
 
@@ -45,7 +45,7 @@ export interface CheckInRecord {
   verifiedAt: string;
 }
 
-export interface GoodieVoucher {
+export interface RewardVoucher {
   code: string;
   itemId: string;
   itemName: string;
@@ -61,19 +61,19 @@ export interface ToastItem {
   accent?: string;
 }
 
-interface PersistedUrjaState {
-  pass: UrjaPass | null;
+interface PersistedArenaState {
+  pass: ExplorerPass | null;
   points: number;
   transactions: PointTransaction[];
   matches: MatchItem[];
   predictions: Record<string, PredictionRecord>;
   checkIns: Record<string, CheckInRecord>;
-  vouchers: GoodieVoucher[];
+  vouchers: RewardVoucher[];
 }
 
-const STORAGE_KEY = 'urja_2027_living_valley_v1';
+const STORAGE_KEY = 'meridian_living_arena_v3';
 
-const DEFAULT_STATE: PersistedUrjaState = {
+const DEFAULT_STATE: PersistedArenaState = {
   pass: null,
   points: 0,
   transactions: [],
@@ -83,16 +83,19 @@ const DEFAULT_STATE: PersistedUrjaState = {
   vouchers: [],
 };
 
-function loadInitialState(): PersistedUrjaState {
+function loadInitialState(): PersistedArenaState {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return DEFAULT_STATE;
-    const parsed = JSON.parse(raw) as Partial<PersistedUrjaState>;
+    const parsed = JSON.parse(raw) as Partial<PersistedArenaState>;
     return {
       pass: parsed.pass ?? null,
       points: typeof parsed.points === 'number' ? parsed.points : 0,
       transactions: Array.isArray(parsed.transactions) ? parsed.transactions : [],
-      matches: Array.isArray(parsed.matches) && parsed.matches.length > 0 ? parsed.matches : INITIAL_MATCHES,
+      matches:
+        Array.isArray(parsed.matches) && parsed.matches.length > 0
+          ? parsed.matches
+          : INITIAL_MATCHES,
       predictions: parsed.predictions ?? {},
       checkIns: parsed.checkIns ?? {},
       vouchers: Array.isArray(parsed.vouchers) ? parsed.vouchers : [],
@@ -115,7 +118,7 @@ function formatNow(): string {
   return new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 }
 
-interface UrjaContextValue extends PersistedUrjaState {
+interface ArenaContextValue extends PersistedArenaState {
   toasts: ToastItem[];
   leaderboard: LeaderboardEntry[];
   userRank: number;
@@ -124,18 +127,18 @@ interface UrjaContextValue extends PersistedUrjaState {
   featuredScoreSummary: string;
   pushToast: (title: string, subtitle?: string, accent?: string) => void;
   dismissToast: (id: string) => void;
-  issuePass: (payload: Omit<UrjaPass, 'id' | 'issuedAt'>) => UrjaPass;
+  issuePass: (payload: Omit<ExplorerPass, 'id' | 'issuedAt'>) => ExplorerPass;
   lockPrediction: (matchId: string, winner: string, mvp?: string, margin?: string) => boolean;
   simulateFeaturedFinal: () => void;
   verifyVenueCheckIn: (matchId: string, coordsLabel: string, photoPreview: string) => boolean;
-  redeemGoodie: (itemId: string, size?: string) => GoodieVoucher | null;
+  redeemReward: (itemId: string, size?: string) => RewardVoucher | null;
   resetDemoState: () => void;
 }
 
-const UrjaContext = createContext<UrjaContextValue | null>(null);
+const ArenaContext = createContext<ArenaContextValue | null>(null);
 
-export const UrjaProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [state, setState] = useState<PersistedUrjaState>(loadInitialState);
+export const MeridianProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const [state, setState] = useState<PersistedArenaState>(loadInitialState);
   const [toasts, setToasts] = useState<ToastItem[]>([]);
 
   useEffect(() => {
@@ -146,7 +149,6 @@ export const UrjaProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }, [state]);
 
-  // Live 1s countdown tick for OPEN matches
   useEffect(() => {
     const timer = window.setInterval(() => {
       setState((prev) => ({
@@ -165,7 +167,7 @@ export const UrjaProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setToasts((prev) => prev.filter((t) => t.id !== id));
   }, []);
 
-  const pushToast = useCallback((title: string, subtitle?: string, accent = '#E8B954') => {
+  const pushToast = useCallback((title: string, subtitle?: string, accent = '#F59E0B') => {
     const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
     setToasts((prev) => [...prev.slice(-3), { id, title, subtitle, accent }]);
     window.setTimeout(() => {
@@ -174,15 +176,15 @@ export const UrjaProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, []);
 
   const issuePass = useCallback(
-    (payload: Omit<UrjaPass, 'id' | 'issuedAt'>): UrjaPass => {
-      let issued!: UrjaPass;
+    (payload: Omit<ExplorerPass, 'id' | 'issuedAt'>): ExplorerPass => {
+      let issued!: ExplorerPass;
       let creditedWelcome = false;
 
       setState((prev) => {
         const isFirstPass = prev.pass === null;
         issued = {
           ...payload,
-          id: prev.pass?.id ?? makeCode('URJA27'),
+          id: prev.pass?.id ?? makeCode('MRD'),
           issuedAt: formatNow(),
         };
         creditedWelcome = isFirstPass;
@@ -191,8 +193,8 @@ export const UrjaProvider: React.FC<{ children: React.ReactNode }> = ({ children
           ? [
               {
                 id: `tx-${Date.now()}`,
-                title: 'URJA 2027 Digital Pass Claimed',
-                detail: `${issued.id} · ${issued.college}`,
+                title: 'MERIDIAN Explorer Pass Claimed',
+                detail: `${issued.id} · ${issued.club}`,
                 delta: 100,
                 timestamp: formatNow(),
                 type: 'welcome' as const,
@@ -211,9 +213,9 @@ export const UrjaProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       audioEngine.playChime();
       pushToast(
-        creditedWelcome ? '+100 PTS · Welcome Pass Issued' : 'Digital Pass Updated',
+        creditedWelcome ? '+100 XP · Explorer Pass Issued' : 'Explorer Pass Updated',
         `${issued.id} · ${issued.name}`,
-        '#E8B954'
+        '#F59E0B'
       );
       return issued;
     },
@@ -253,7 +255,7 @@ export const UrjaProvider: React.FC<{ children: React.ReactNode }> = ({ children
   );
 
   const simulateFeaturedFinal = useCallback(() => {
-    const featuredId = 'pred-tiet-iitr';
+    const featuredId = 'pred-northstar-ironvale';
     const featured = state.matches.find((m) => m.id === featuredId);
     if (!featured || !featured.simulatedFinal) return;
 
@@ -316,7 +318,7 @@ export const UrjaProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (earned > 0) {
         nextTx.unshift({
           id: `tx-${Date.now()}`,
-          title: 'Match Prediction Settled: TIET vs IITR',
+          title: 'Match Call Settled: Northstar vs Ironvale',
           detail: `${breakdown.join(' · ')} (${result.scoreA}-${result.scoreB})`,
           delta: earned,
           timestamp: formatNow(),
@@ -336,21 +338,21 @@ export const UrjaProvider: React.FC<{ children: React.ReactNode }> = ({ children
     audioEngine.playChime();
     if (earned > 0) {
       pushToast(
-        `+${earned} PTS · TIET Wins 3–1!`,
+        `+${earned} XP · Northstar FC Wins 3–1`,
         `Settled: ${breakdown.join(' · ')}`,
-        '#E8B954'
+        '#F59E0B'
       );
     } else if (userPick) {
-      pushToast('Final Settled: TIET 3–1 IITR', 'Prediction did not match final outcome.', '#FF5E3A');
+      pushToast('Final Settled: Northstar 3–1 Ironvale', 'Call did not match final outcome.', '#D97736');
     } else {
-      pushToast('Match Finalized: TIET 3–1 IITR', 'Lock a pick before simulating to win points!', '#38BDF8');
+      pushToast('Match Finalized: Northstar 3–1 Ironvale', 'Lock a pick before simulating to win XP.', '#38BDF8');
     }
   }, [state.matches, state.predictions, pushToast]);
 
   const verifyVenueCheckIn = useCallback(
     (matchId: string, coordsLabel: string, photoPreview: string): boolean => {
       if (state.checkIns[matchId]) {
-        pushToast('Already Checked In', 'You already claimed attendance points for this match.', '#FF5E3A');
+        pushToast('Already Checked In', 'You already logged attendance points for this venue.', '#D97736');
         return false;
       }
       const match = state.matches.find((m) => m.id === matchId);
@@ -383,23 +385,23 @@ export const UrjaProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }));
 
       audioEngine.playChime();
-      pushToast('+75 PTS · Venue Verified', `${match.venue} attendance logged`, '#38BDF8');
+      pushToast('+75 XP · Venue Verified', `${match.venue} telemetry logged`, '#38BDF8');
       return true;
     },
     [state.checkIns, state.matches, pushToast]
   );
 
-  const redeemGoodie = useCallback(
-    (itemId: string, size?: string): GoodieVoucher | null => {
-      const item = GOODIES_CATALOG.find((g) => g.id === itemId);
+  const redeemReward = useCallback(
+    (itemId: string, size?: string): RewardVoucher | null => {
+      const item = VAULT_REWARDS.find((g) => g.id === itemId);
       if (!item) return null;
       if (state.points < item.cost) {
-        pushToast('Insufficient Points', `Need ${item.cost - state.points} more PTS for ${item.name}`, '#FF5E3A');
+        pushToast('Insufficient Balance', `Need ${item.cost - state.points} more XP for ${item.name}`, '#D97736');
         return null;
       }
 
-      const voucher: GoodieVoucher = {
-        code: makeCode('URJA27-GIFT'),
+      const voucher: RewardVoucher = {
+        code: makeCode('MRD-VAULT'),
         itemId: item.id,
         itemName: item.name,
         cost: item.cost,
@@ -414,7 +416,7 @@ export const UrjaProvider: React.FC<{ children: React.ReactNode }> = ({ children
         transactions: [
           {
             id: `tx-${Date.now()}`,
-            title: `Redeemed: ${item.name}`,
+            title: `Unlocked: ${item.name}`,
             detail: `Voucher ${voucher.code}${size ? ` · Size ${size}` : ''}`,
             delta: -item.cost,
             timestamp: formatNow(),
@@ -425,7 +427,7 @@ export const UrjaProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }));
 
       audioEngine.playChime();
-      pushToast(`Voucher Ready · ${voucher.code}`, `${item.name} (-${item.cost} PTS)`, '#E8B954');
+      pushToast(`Crest Voucher Ready · ${voucher.code}`, `${item.name} (-${item.cost} XP)`, '#F59E0B');
       return voucher;
     },
     [state.points, pushToast]
@@ -434,7 +436,7 @@ export const UrjaProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const resetDemoState = useCallback(() => {
     localStorage.removeItem(STORAGE_KEY);
     setState(DEFAULT_STATE);
-    pushToast('Demo State Reset', 'Fresh URJA 2027 visitor profile active.', '#38BDF8');
+    pushToast('Arena State Reset', 'Fresh Meridian Valley explorer profile active.', '#38BDF8');
   }, [pushToast]);
 
   const settledPreds = useMemo(
@@ -450,8 +452,8 @@ export const UrjaProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const leaderboard = useMemo<LeaderboardEntry[]>(() => {
     const userRow: LeaderboardEntry = {
       id: 'lb-user',
-      name: state.pass?.name || 'You (Contender)',
-      college: state.pass?.college || 'TIET Patiala',
+      name: state.pass?.name || 'You (Explorer)',
+      club: state.pass?.club || 'Northstar FC',
       points: state.points,
       accuracy: hitRate || (state.points > 0 ? 100 : 0),
       isUser: true,
@@ -468,23 +470,23 @@ export const UrjaProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const fb = state.matches.find((m) => m.id === 'match-live-football');
     const bb = state.matches.find((m) => m.id === 'match-live-basketball');
     const fbText = fb
-      ? `${fb.shortA} ${fb.scoreA} - ${fb.scoreB} ${fb.shortB} · ${fb.clockText}`
-      : 'TIET 2 - 1 IITR · LIVE';
+      ? `NORTHSTAR FC ${fb.scoreA} - ${fb.scoreB} IRONVALE · ${fb.clockText}`
+      : 'NORTHSTAR FC 2 - 1 IRONVALE · LIVE';
     const bbText = bb
-      ? `${bb.shortA} ${bb.scoreA} - ${bb.scoreB} ${bb.shortB} · ${bb.clockText}`
-      : 'PEC 68 - 64 NITJ';
-    return `${fbText}   ◆   URJA 2027 · TIET PATIALA   ◆   ${bbText}   ◆   PREDICT & WIN GOODIES   ◆   `;
+      ? `SOLARIS BC ${bb.scoreA} - ${bb.scoreB} HIGHLAND · ${bb.clockText}`
+      : 'SOLARIS BC 68 - 64 HIGHLAND · Q4';
+    return `${fbText}   ◆   MERIDIAN LIVE · ELEV. 1,420M   ◆   ${bbText}   ◆   CRESTLINE 1 - 1 VANGUARD · SET 3   ◆   `;
   }, [state.matches]);
 
   const featuredScoreSummary = useMemo(() => {
-    const featured = state.matches.find((m) => m.id === 'pred-tiet-iitr');
-    if (!featured) return 'TIET vs IITR · SEMI-FINAL';
+    const featured = state.matches.find((m) => m.id === 'pred-northstar-ironvale');
+    if (!featured) return 'NORTHSTAR vs IRONVALE';
     return featured.status === 'COMPLETED'
-      ? `FINAL: TIET ${featured.scoreA} - ${featured.scoreB} IITR`
-      : `TIET vs IITR · ${featured.clockText}`;
+      ? `FINAL: NSTAR ${featured.scoreA} - ${featured.scoreB} IRNV`
+      : `NORTHSTAR vs IRONVALE`;
   }, [state.matches]);
 
-  const value: UrjaContextValue = {
+  const value: ArenaContextValue = {
     ...state,
     toasts,
     leaderboard,
@@ -498,15 +500,15 @@ export const UrjaProvider: React.FC<{ children: React.ReactNode }> = ({ children
     lockPrediction,
     simulateFeaturedFinal,
     verifyVenueCheckIn,
-    redeemGoodie,
+    redeemReward,
     resetDemoState,
   };
 
-  return <UrjaContext.Provider value={value}>{children}</UrjaContext.Provider>;
+  return <ArenaContext.Provider value={value}>{children}</ArenaContext.Provider>;
 };
 
-export function useUrja(): UrjaContextValue {
-  const ctx = useContext(UrjaContext);
-  if (!ctx) throw new Error('useUrja must be used inside UrjaProvider');
+export function useMeridian(): ArenaContextValue {
+  const ctx = useContext(ArenaContext);
+  if (!ctx) throw new Error('useMeridian must be used inside MeridianProvider');
   return ctx;
 }

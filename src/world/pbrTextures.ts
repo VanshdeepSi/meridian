@@ -184,9 +184,9 @@ export function createSandstonePBR(size = 512, repeatX = 2, repeatY = 2): PBRTex
 }
 
 /**
- * Raked Terracotta Akhara Earth PBR set with concentric rake grooves.
+ * Raked Terracotta Earth Ring PBR set with concentric rake grooves.
  */
-export function createAkharaClayPBR(size = 512): PBRTextureSet {
+export function createRakedEarthPBR(size = 512): PBRTextureSet {
   const rand = mulberry32(202702);
   const [albedoC, aCtx] = makeCanvas(size, size);
   const [bumpC, bCtx] = makeCanvas(size, size);
@@ -236,9 +236,9 @@ export function createAkharaClayPBR(size = 512): PBRTextureSet {
 
 
 /**
- * High-res Clay Kabaddi Court with chalk-white baulk, bonus, mid-line & lobbies.
+ * High-res Tamped Clay Contact Court with chalk-white baulk, bonus, mid-line & lobbies.
  */
-export function createKabaddiCourtTexture(size = 1024): PBRTextureSet {
+export function createTampedClayCourtTexture(size = 1024): PBRTextureSet {
   const rand = mulberry32(202703);
   const [albedoC, aCtx] = makeCanvas(size, size);
   const [bumpC, bCtx] = makeCanvas(size, size);
@@ -465,7 +465,7 @@ export function createStadiumTurfPBR(size = 1024): PBRTextureSet {
 
 
 /**
- * Brushed Dark Basalt & Titanium PBR set for the VIJAY Sky-Arena.
+ * Brushed Dark Basalt & Titanium PBR set for the HORIZON Observatory.
  */
 export function createBasaltTitaniumPBR(size = 512, repeatX = 3, repeatY = 3): PBRTextureSet {
   const rand = mulberry32(202706);
@@ -569,14 +569,14 @@ export function createCloudBillboardTexture(size = 256): THREE.CanvasTexture {
 
 /**
  * Dynamic 3D Stadium LED Perimeter Ribbon CanvasTexture.
- * Updates live with URJA 2027 scores and scrolls across the 360-deg stadium board.
+ * Updates live with MERIDIAN scores and scrolls across the 360-deg stadium board.
  */
 export class LiveLedRibbon {
   public readonly texture: THREE.CanvasTexture;
   private readonly canvas: HTMLCanvasElement;
   private readonly ctx: CanvasRenderingContext2D;
   private tickerText =
-    'TIET 2 - 1 IIT ROORKEE · LIVE 74\'   ◆   URJA 2027 · TIET PATIALA   ◆   PREDICT & WIN GOODIES   ◆   PEC 68 - 64 NITJ · Q4   ◆   ';
+    "NORTHSTAR FC 2 - 1 IRONVALE · LIVE 74'   ◆   MERIDIAN LIVE · ELEV. 1,420M   ◆   SOLARIS BC 68 - 64 HIGHLAND · Q4   ◆   CRESTLINE 1 - 1 VANGUARD   ◆   ";
   private scrollX = 0;
   private accumulator = 0;
 
@@ -614,21 +614,21 @@ export class LiveLedRibbon {
     const h = canvas.height;
 
     const grad = ctx.createLinearGradient(0, 0, w, 0);
-    grad.addColorStop(0, '#091326');
-    grad.addColorStop(0.5, '#171026');
-    grad.addColorStop(1, '#091326');
+    grad.addColorStop(0, '#09111E');
+    grad.addColorStop(0.5, '#132036');
+    grad.addColorStop(1, '#09111E');
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, w, h);
 
-    // Top & bottom neon stadium borders
-    ctx.fillStyle = '#FF5E3A';
+    // Top & bottom warm-amber & electric-cyan stadium borders
+    ctx.fillStyle = '#F59E0B';
     ctx.fillRect(0, 0, w, 8);
     ctx.fillStyle = '#38BDF8';
     ctx.fillRect(0, h - 8, w, 8);
 
-    ctx.font = '700 54px "Syne", sans-serif';
+    ctx.font = '700 54px "Clash Display", sans-serif';
     ctx.textBaseline = 'middle';
-    ctx.fillStyle = '#FFE4A3';
+    ctx.fillStyle = '#F8FAFC';
     const textWidth = Math.max(1100, ctx.measureText(this.tickerText).width);
     const shift = offset % textWidth;
 
@@ -646,7 +646,7 @@ export class LiveLedRibbon {
 
 /**
 /**
- * Dynamic CanvasTexture for VIJAY Floating 3D Holographic Glass Monoliths.
+ * Dynamic CanvasTexture for HORIZON Floating 3D Holographic Glass Monoliths.
  */
 export class HologramDisplay {
   public readonly texture: THREE.CanvasTexture;
@@ -683,10 +683,10 @@ export class HologramDisplay {
 
     ctx.fillStyle = accentHex;
     ctx.font = '600 22px "JetBrains Mono", monospace';
-    ctx.fillText('URJA 2027 · VIJAY TELEMETRY', 38, 64);
+    ctx.fillText('MERIDIAN · HORIZON TELEMETRY', 38, 64);
 
     ctx.fillStyle = '#F8FAFC';
-    ctx.font = '700 34px "Syne", sans-serif';
+    ctx.font = '700 34px "Clash Display", sans-serif';
     ctx.fillText(title, 38, 120);
 
     ctx.strokeStyle = 'rgba(255,255,255,0.18)';
@@ -708,7 +708,7 @@ export class HologramDisplay {
 
     ctx.fillStyle = '#38BDF8';
     ctx.font = '500 19px "JetBrains Mono", monospace';
-    ctx.fillText('LIVE SYNCED · TIET PATIALA', 38, h - 46);
+    ctx.fillText('LIVE SYNCED · MERIDIAN VALLEY', 38, h - 46);
 
     this.texture.needsUpdate = true;
   }
@@ -905,10 +905,10 @@ export function createBasketballCourtPBR(size = 1024): PBRTextureSet {
   aCtx.stroke();
 
   // Center court monogram
-  aCtx.fillStyle = '#f4c44e';
-  aCtx.font = '700 26px "Syne", sans-serif';
+  aCtx.fillStyle = '#f59e0b';
+  aCtx.font = '700 26px "Clash Display", sans-serif';
   aCtx.textAlign = 'center';
-  aCtx.fillText("URJA '27", size * 0.5, size * 0.5 + 9);
+  aCtx.fillText('MERIDIAN', size * 0.5, size * 0.5 + 9);
 
   return {
     map: configureTexture(albedoC, 1, 1, true),
@@ -920,7 +920,7 @@ export function createBasketballCourtPBR(size = 1024): PBRTextureSet {
 
 
 /**
- * Volleyball Court PBR: 'sand' (VIRASAT sunlit clay/sand) or 'synthetic' (UDAAN cobalt-amber).
+ * Volleyball Court PBR: 'sand' (GROUNDS slate-teal & warm terracotta) or 'synthetic' (ARENA obsidian-steel).
  */
 export function createVolleyballCourtPBR(
   size = 512,
@@ -931,7 +931,7 @@ export function createVolleyballCourtPBR(
   const [bumpC, bCtx] = makeCanvas(size, size);
   const [roughC, rCtx] = makeCanvas(size, size);
 
-  aCtx.fillStyle = variant === 'sand' ? '#b88354' : '#184994';
+  aCtx.fillStyle = variant === 'sand' ? '#1c4d57' : '#142238';
   aCtx.fillRect(0, 0, size, size);
   bCtx.fillStyle = '#808080';
   bCtx.fillRect(0, 0, size, size);
@@ -943,7 +943,7 @@ export function createVolleyballCourtPBR(
   const cw = size - padX * 2;
   const ch = size - padY * 2;
 
-  aCtx.fillStyle = variant === 'sand' ? '#cc9765' : '#cf762b';
+  aCtx.fillStyle = variant === 'sand' ? '#c26d47' : '#254e70';
   aCtx.fillRect(padX, padY, cw, ch);
 
   for (let i = 0; i < 3200; i++) {

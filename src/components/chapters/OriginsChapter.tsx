@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
-import { COLLEGES, ORIGIN_DISCIPLINES, REGISTRATION_SPORTS } from '../../data/urjaData';
-import { useUrja } from '../../context/UrjaStore';
-import { UrjaLogo } from '../UrjaLogo';
+import { CLUBS, ORIGIN_DISCIPLINES, REGISTRATION_SPORTS } from '../../data/meridianData';
+import { useMeridian } from '../../context/ArenaStore';
+import { MeridianLogo } from '../MeridianLogo';
 
 function generateQrMatrix(seedStr: string): boolean[] {
   const size = 9;
@@ -27,20 +27,20 @@ function generateQrMatrix(seedStr: string): boolean[] {
   return grid;
 }
 
-export const AadiChapter: React.FC = () => {
-  const { pass, issuePass } = useUrja();
+export const OriginsChapter: React.FC = () => {
+  const { pass, issuePass } = useMeridian();
   const [tab, setTab] = useState<'origins' | 'pass'>('origins');
   const [selectedOrigin, setSelectedOrigin] = useState(ORIGIN_DISCIPLINES[0].id);
 
-  const [role, setRole] = useState<'athlete' | 'spectator'>(pass?.role ?? 'athlete');
+  const [role, setRole] = useState<'athlete' | 'explorer'>(pass?.role ?? 'athlete');
   const [name, setName] = useState(pass?.name ?? '');
-  const [college, setCollege] = useState(pass?.college ?? COLLEGES[0]);
+  const [club, setClub] = useState(pass?.club ?? CLUBS[0]);
   const [sport, setSport] = useState<string>(
     pass?.sport && (REGISTRATION_SPORTS as readonly string[]).includes(pass.sport)
       ? pass.sport
       : REGISTRATION_SPORTS[0]
   );
-  const [entryType, setEntryType] = useState<'Team' | 'Solo'>(pass?.entryType ?? 'Team');
+  const [entryType, setEntryType] = useState<'Club' | 'Solo'>(pass?.entryType ?? 'Club');
   const [errorMsg, setErrorMsg] = useState('');
 
   const activeDiscipline = useMemo(
@@ -54,55 +54,55 @@ export const AadiChapter: React.FC = () => {
     e.preventDefault();
     const trimmed = name.trim();
     if (trimmed.length < 2) {
-      setErrorMsg('Enter your full name to generate an official pass.');
+      setErrorMsg('Enter your full name to generate an Explorer Pass.');
       return;
     }
     setErrorMsg('');
     issuePass({
       name: trimmed,
-      college,
+      club,
       role,
-      sport: role === 'athlete' ? sport : 'All-Arena Spectator Access',
+      sport: role === 'athlete' ? sport : 'All-Valley Explorer Access',
       entryType: role === 'athlete' ? entryType : 'Solo',
     });
   };
 
   return (
     <article
-      id="chapter-aadi"
+      id="chapter-origins"
       className="rounded-[2px] border border-[#191410]/15 bg-[#F8F2E8]/92 text-[#191410] shadow-[0_18px_50px_rgba(0,0,0,0.2)] backdrop-blur-[20px]"
     >
       {/* Sticky Chapter Header */}
       <div className="sticky top-14 z-20 flex items-center justify-between border-b border-[#191410]/14 bg-[#F8F2E8]/95 px-5 py-3 backdrop-blur-md">
-        <span className="font-mono-tabular text-[10px] font-semibold tracking-[0.2em] text-[#D9532F]">
-          01 · AADI — THE ORIGIN
+        <span className="font-mono-tabular text-[10px] font-semibold tracking-[0.2em] text-[#D97736]">
+          01 · ORIGINS — SANCTUARY
         </span>
         <span className="font-mono-tabular text-[10px] tracking-[0.14em] text-[#191410]/60">
-          05:48 IST · DAWN
+          06:15 UTC · DAWN
         </span>
       </div>
 
       <div className="space-y-5 p-5 sm:p-6">
         <header className="space-y-1.5">
           <h2 className="font-zodiak text-2xl font-bold leading-snug text-[#191410]">
-            Where Indian Sport Learned Breath &amp; Geometry.
+            Where Discipline Learned Geometry
           </h2>
           <p className="font-satoshi text-[13px] leading-relaxed text-[#191410]/75">
-            Raked akhara clay, bowstrings, and 8×8 ashtapada stone courts at dawn.
+            Raked circular clay rings, open-air bow ranges, and stone courtyard tactical grids at sunrise.
           </p>
         </header>
 
         {/* Clean 2-Tab Navigation */}
         <div className="grid grid-cols-2 gap-1.5 border-b border-[#191410]/12 pb-3">
           {[
-            { id: 'origins', label: '01. ORIGIN SPORTS' },
-            { id: 'pass', label: '02. CLAIM PASS (+100)' },
+            { id: 'origins', label: '01. CLASSICAL ROOTS' },
+            { id: 'pass', label: '02. EXPLORER PASS (+100)' },
           ].map((t) => (
             <button
               key={t.id}
               type="button"
               onClick={() => setTab(t.id as 'origins' | 'pass')}
-              className={`font-mono-tabular rounded-[2px] border py-2 text-[10px] font-semibold tracking-[0.14em] transition ${
+              className={`font-mono-tabular rounded-[2px] border py-2 text-[10px] font-semibold tracking-[0.12em] transition ${
                 tab === t.id
                   ? 'border-[#191410] bg-[#191410] text-[#F8F2E8]'
                   : 'border-[#191410]/18 bg-white/50 text-[#191410]/75 hover:border-[#191410]/45'
@@ -125,11 +125,11 @@ export const AadiChapter: React.FC = () => {
                     onClick={() => setSelectedOrigin(disc.id)}
                     className={`rounded-[2px] border p-2.5 text-left transition ${
                       active
-                        ? 'border-[#D9532F] bg-[#D9532F]/10'
+                        ? 'border-[#D97736] bg-[#D97736]/12'
                         : 'border-[#191410]/14 bg-white/45 hover:border-[#191410]/35'
                     }`}
                   >
-                    <div className="font-mono-tabular text-[9px] tracking-[0.14em] text-[#D9532F]">
+                    <div className="font-mono-tabular text-[9px] tracking-[0.14em] text-[#D97736]">
                       0{idx + 1}. {disc.disciplineTag}
                     </div>
                     <div className="font-zodiak mt-0.5 text-sm font-bold text-[#191410]">
@@ -141,43 +141,43 @@ export const AadiChapter: React.FC = () => {
             </div>
 
             <div className="rounded-[2px] border border-[#191410]/14 bg-white/60 p-4">
-              <div className="font-mono-tabular text-[9px] font-semibold tracking-[0.18em] text-[#D9532F]">
-                {activeDiscipline.era} · {activeDiscipline.sanskritName}
+              <div className="font-mono-tabular text-[9px] font-semibold tracking-[0.18em] text-[#D97736]">
+                {activeDiscipline.era} · {activeDiscipline.classicalSubtitle}
               </div>
               <p className="font-satoshi mt-2 text-xs leading-relaxed text-[#191410]/80">
                 {activeDiscipline.summary}
               </p>
-              <div className="font-mono-tabular mt-3 border-t border-[#191410]/10 pt-2 text-[10px] text-[#D9532F]">
-                {activeDiscipline.urjaLink}
+              <div className="font-mono-tabular mt-3 border-t border-[#191410]/10 pt-2 text-[10px] text-[#D97736]">
+                {activeDiscipline.valleyLink}
               </div>
             </div>
 
             <button
               type="button"
               onClick={() => setTab('pass')}
-              className="arch-btn font-mono-tabular flex w-full items-center justify-between border border-[#191410] bg-[#191410] px-4 py-2.5 text-[10px] font-semibold tracking-[0.16em] text-[#F8F2E8] hover:border-[#D9532F] hover:bg-[#D9532F]"
+              className="arch-btn font-mono-tabular flex w-full items-center justify-between border border-[#191410] bg-[#191410] px-4 py-2.5 text-[10px] font-semibold tracking-[0.14em] text-[#F8F2E8] hover:border-[#D97736] hover:bg-[#D97736]"
             >
-              <span>REGISTER &amp; CLAIM +100 WELCOME PTS</span>
+              <span>CLAIM EXPLORER PASS · +100 XP</span>
               <span>↗</span>
             </button>
           </div>
         ) : (
-          <div id="section-aadi-pass" className="space-y-4">
+          <div id="section-origins-pass" className="space-y-4">
             {pass && (
-              <div className="rounded-[2px] border border-[#E2C074]/60 bg-[#12100D] p-3.5 text-[#F5F2EC]">
+              <div className="rounded-[2px] border border-[#F59E0B]/60 bg-[#0B111E] p-3.5 text-[#F5F2EC]">
                 <div className="flex items-start justify-between gap-3">
                   <div className="space-y-1">
                     <div className="flex items-center gap-2">
-                      <UrjaLogo variant="stamp" />
+                      <MeridianLogo variant="stamp" />
                       <div>
-                        <div className="font-mono-tabular text-[9px] tracking-[0.18em] text-[#E2C074]">
-                          URJA &apos;27 PASS
+                        <div className="font-mono-tabular text-[9px] tracking-[0.18em] text-[#F59E0B]">
+                          MERIDIAN EXPLORER PASS
                         </div>
                         <div className="font-clash text-sm font-bold text-white">{pass.name}</div>
                       </div>
                     </div>
-                    <div className="font-mono-tabular text-[10px] text-[#E2C074]/85">
-                      {pass.id} · {pass.college}
+                    <div className="font-mono-tabular text-[10px] text-[#F59E0B]/85">
+                      {pass.id} · {pass.club}
                     </div>
                     <div className="font-mono-tabular text-[9px] text-white/75 uppercase">
                       {pass.role} · {pass.sport}
@@ -187,7 +187,7 @@ export const AadiChapter: React.FC = () => {
                     {qrCells.map((filled, idx) => (
                       <span
                         key={idx}
-                        className={`h-1.5 w-1.5 ${filled ? 'bg-[#12100D]' : 'bg-transparent'}`}
+                        className={`h-1.5 w-1.5 ${filled ? 'bg-[#0B111E]' : 'bg-transparent'}`}
                       />
                     ))}
                   </div>
@@ -200,7 +200,7 @@ export const AadiChapter: React.FC = () => {
               className="space-y-3 rounded-[2px] border border-[#191410]/14 bg-white/55 p-4"
             >
               <div className="grid grid-cols-2 gap-2">
-                {(['athlete', 'spectator'] as const).map((r) => (
+                {(['athlete', 'explorer'] as const).map((r) => (
                   <button
                     key={r}
                     type="button"
@@ -220,17 +220,17 @@ export const AadiChapter: React.FC = () => {
                 type="text"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="Full Name (e.g. Vanshdeep Singh)"
-                className="font-satoshi w-full rounded-[2px] border border-[#191410]/20 bg-white/85 px-3 py-2 text-xs text-[#191410] placeholder:text-[#191410]/40 focus:border-[#D9532F] focus:outline-none"
+                placeholder="Full Name (e.g. Jonas Lind)"
+                className="font-satoshi w-full rounded-[2px] border border-[#191410]/20 bg-white/85 px-3 py-2 text-xs text-[#191410] placeholder:text-[#191410]/40 focus:border-[#D97736] focus:outline-none"
               />
 
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 <select
-                  value={college}
-                  onChange={(e) => setCollege(e.target.value)}
+                  value={club}
+                  onChange={(e) => setClub(e.target.value)}
                   className="font-satoshi w-full rounded-[2px] border border-[#191410]/20 bg-white/85 px-2.5 py-2 text-xs text-[#191410] focus:outline-none"
                 >
-                  {COLLEGES.map((c) => (
+                  {CLUBS.map((c) => (
                     <option key={c} value={c}>
                       {c}
                     </option>
@@ -254,14 +254,14 @@ export const AadiChapter: React.FC = () => {
 
               {role === 'athlete' && (
                 <div className="grid grid-cols-2 gap-2">
-                  {(['Team', 'Solo'] as const).map((t) => (
+                  {(['Club', 'Solo'] as const).map((t) => (
                     <button
                       key={t}
                       type="button"
                       onClick={() => setEntryType(t)}
                       className={`font-mono-tabular rounded-[2px] border py-1.5 text-[10px] uppercase transition ${
                         entryType === t
-                          ? 'border-[#D9532F] bg-[#D9532F]/15 font-semibold text-[#D9532F]'
+                          ? 'border-[#D97736] bg-[#D97736]/15 font-semibold text-[#D97736]'
                           : 'border-[#191410]/15 bg-white/50 text-[#191410]/70'
                       }`}
                     >
@@ -271,13 +271,13 @@ export const AadiChapter: React.FC = () => {
                 </div>
               )}
 
-              {errorMsg && <p className="font-mono-tabular text-[10px] text-[#D9532F]">{errorMsg}</p>}
+              {errorMsg && <p className="font-mono-tabular text-[10px] text-[#D97736]">{errorMsg}</p>}
 
               <button
                 type="submit"
-                className="arch-btn font-mono-tabular flex w-full items-center justify-between border border-[#191410] bg-[#191410] px-4 py-2.5 text-[10px] font-semibold tracking-[0.16em] text-[#F8F2E8] hover:border-[#D9532F] hover:bg-[#D9532F]"
+                className="arch-btn font-mono-tabular flex w-full items-center justify-between border border-[#191410] bg-[#191410] px-4 py-2.5 text-[10px] font-semibold tracking-[0.14em] text-[#F8F2E8] hover:border-[#D97736] hover:bg-[#D97736]"
               >
-                <span>{pass ? 'UPDATE CREDENTIAL PASS' : 'ISSUE PASS (+100 PTS)'}</span>
+                <span>{pass ? 'UPDATE EXPLORER PASS' : 'CLAIM EXPLORER PASS · +100 XP'}</span>
                 <span>↗</span>
               </button>
             </form>

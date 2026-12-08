@@ -56,8 +56,8 @@ interface PrototypeSpec {
   baseScale: number;
 }
 
-// 0: Medium-quality leafy prototype for 2nd trees on each side in AADI
-// 1: Lighter-quality leafy prototype for distant VIRASAT/valley trees
+// 0: Medium-quality leafy prototype for foreground trees in Origins
+// 1: Lighter-quality leafy prototype for distant Grounds/valley trees
 const TREE_SPECS: PrototypeSpec[] = [
   {
     preset: 'Oak Medium',
@@ -145,12 +145,12 @@ export class VegetationSystem {
     });
 
     // 1st foreground trees removed; 2nd trees on each side use medium-quality (proto 0);
-    // distant VIRASAT/valley trees use lesser-quality leaves (proto 1)
+    // distant Grounds/valley trees use lesser-quality leaves (proto 1)
     const placements: Array<{ x: number; z: number; proto: number; scaleMul: number }> = [
-      // 2nd trees on each side (AADI left & right — medium quality leaves)
+      // 2nd trees on each side (Origins left & right — medium quality leaves)
       { x: -25, z: -32, proto: 0, scaleMul: 1.0 },
       { x: 26, z: -34, proto: 0, scaleMul: 1.0 },
-      // Distant trees (VIRASAT & valley — lesser quality leaves)
+      // Distant trees (Grounds & valley — lesser quality leaves)
       { x: -52, z: -96, proto: 1, scaleMul: 1.1 },
       { x: -50, z: -136, proto: 1, scaleMul: 1.0 },
       { x: 56, z: -98, proto: 1, scaleMul: 1.08 },

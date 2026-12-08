@@ -1,19 +1,19 @@
 import React from 'react';
 import { Maximize2 } from 'lucide-react';
-import { AadiChapter } from './chapters/AadiChapter';
-import { VirasatChapter } from './chapters/VirasatChapter';
-import { UdaanChapter } from './chapters/UdaanChapter';
-import { VijayChapter } from './chapters/VijayChapter';
+import { OriginsChapter } from './chapters/OriginsChapter';
+import { GroundsChapter } from './chapters/GroundsChapter';
+import { ArenaChapter } from './chapters/ArenaChapter';
+import { HorizonChapter } from './chapters/HorizonChapter';
 
 interface EditorialColumnProps {
   visible: boolean;
-  vijayRequestedTab?: 'predict' | 'checkin' | 'points' | 'goodies' | 'app';
+  horizonRequestedTab?: 'predict' | 'checkin' | 'leaderboard' | 'vault' | 'pass';
   onToggleFull3D: () => void;
 }
 
 export const EditorialColumn: React.FC<EditorialColumnProps> = ({
   visible,
-  vijayRequestedTab,
+  horizonRequestedTab,
   onToggleFull3D,
 }) => {
   return (
@@ -24,13 +24,13 @@ export const EditorialColumn: React.FC<EditorialColumnProps> = ({
           : 'pointer-events-none opacity-0 lg:translate-x-[115%]'
       }`}
     >
-      {/* Stage 0 Landing Spacer (0vh -> 100vh stays 100% unobstructed 3D vista + center UrjaLogo) */}
-      <div className="h-screen w-full pointer-events-none" />
+      {/* Stage 0 Landing Spacer (0vh -> 100vh keeps 100% open 3D courtyard view) */}
+      <div className="pointer-events-none h-screen w-full" />
 
       {/* Mobile 42vh Top Window Architectural Seam + [ FULL 3D ] Toggle */}
       <div className="sticky top-[42vh] z-30 flex items-center justify-between border-t border-b border-white/15 bg-[#070B14]/90 px-4 py-2 backdrop-blur-md lg:hidden">
-        <span className="font-mono-tabular text-[9px] tracking-[0.2em] text-[#E2C074]">
-          THE LIVING VALLEY
+        <span className="font-mono-tabular text-[9px] tracking-[0.2em] text-[#F59E0B]">
+          MERIDIAN VALLEY
         </span>
         <button
           type="button"
@@ -42,27 +42,23 @@ export const EditorialColumn: React.FC<EditorialColumnProps> = ({
         </button>
       </div>
 
-      {/* Right 40% Desktop Editorial Column / Full-Width Mobile Story Column */}
+      {/* Right 40% Desktop Editorial Column / Mobile Story Column */}
       <div className="w-full px-3 py-8 sm:px-6 lg:ml-auto lg:mr-6 lg:w-[38%] lg:min-w-[380px] lg:max-w-[500px] lg:px-0 lg:py-12 xl:mr-10">
-        <AadiChapter />
+        <OriginsChapter />
 
-        {/* Scenic Vista Breathing Gap (River Bridge & Valley) */}
-        <div className="h-[22vh] w-full pointer-events-none" />
+        <div className="pointer-events-none h-[22vh] w-full" />
 
-        <VirasatChapter />
+        <GroundsChapter />
 
-        {/* Scenic Vista Breathing Gap (Stadium Tunnel & Hybrid Ground Fly-Through) */}
-        <div className="h-[22vh] w-full pointer-events-none" />
+        <div className="pointer-events-none h-[22vh] w-full" />
 
-        <UdaanChapter />
+        <ArenaChapter />
 
-        {/* Scenic Vista Breathing Gap (Ascent to VIJAY Sky-Arena) */}
-        <div className="h-[22vh] w-full pointer-events-none" />
+        <div className="pointer-events-none h-[22vh] w-full" />
 
-        <VijayChapter requestedTab={vijayRequestedTab} />
+        <HorizonChapter requestedTab={horizonRequestedTab} />
 
-        {/* Bottom Flight Landing Buffer */}
-        <div className="h-[16vh] w-full pointer-events-none" />
+        <div className="pointer-events-none h-[16vh] w-full" />
       </div>
     </div>
   );

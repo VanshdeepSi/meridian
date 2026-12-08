@@ -1,22 +1,22 @@
 import * as THREE from 'three';
-import { createAkharaClayPBR, createSandstonePBR } from '../pbrTextures';
+import { createRakedEarthPBR, createSandstonePBR } from '../pbrTextures';
 import { getPromenadeX, getTerrainHeight } from '../terrain';
 
-export interface AadiRealmHandle {
+export interface OriginsRealmHandle {
   group: THREE.Group;
   update: (elapsed: number) => void;
   dispose: () => void;
 }
 
-function createChessPieceGeometry(kind: 'king' | 'queen' | 'rook' | 'knight'): THREE.BufferGeometry {
+function createStrategyPieceGeometry(kind: 'king' | 'queen' | 'rook' | 'knight'): THREE.BufferGeometry {
   const pts: THREE.Vector2[] = [];
   if (kind === 'king') {
     pts.push(
       new THREE.Vector2(0.0, 0.0),
       new THREE.Vector2(0.42, 0.0),
-      new THREE.Vector2(0.40, 0.16),
+      new THREE.Vector2(0.4, 0.16),
       new THREE.Vector2(0.28, 0.28),
-      new THREE.Vector2(0.20, 0.85),
+      new THREE.Vector2(0.2, 0.85),
       new THREE.Vector2(0.32, 1.12),
       new THREE.Vector2(0.18, 1.24),
       new THREE.Vector2(0.26, 1.48),
@@ -28,7 +28,7 @@ function createChessPieceGeometry(kind: 'king' | 'queen' | 'rook' | 'knight'): T
       new THREE.Vector2(0.0, 0.0),
       new THREE.Vector2(0.39, 0.0),
       new THREE.Vector2(0.36, 0.14),
-      new THREE.Vector2(0.22, 0.30),
+      new THREE.Vector2(0.22, 0.3),
       new THREE.Vector2(0.18, 0.92),
       new THREE.Vector2(0.28, 1.16),
       new THREE.Vector2(0.33, 1.38),
@@ -42,9 +42,9 @@ function createChessPieceGeometry(kind: 'king' | 'queen' | 'rook' | 'knight'): T
       new THREE.Vector2(0.35, 0.15),
       new THREE.Vector2(0.24, 0.28),
       new THREE.Vector2(0.22, 0.95),
-      new THREE.Vector2(0.31, 1.10),
-      new THREE.Vector2(0.31, 1.30),
-      new THREE.Vector2(0.22, 1.30),
+      new THREE.Vector2(0.31, 1.1),
+      new THREE.Vector2(0.31, 1.3),
+      new THREE.Vector2(0.22, 1.3),
       new THREE.Vector2(0.22, 1.18),
       new THREE.Vector2(0.0, 1.18)
     );
@@ -53,10 +53,10 @@ function createChessPieceGeometry(kind: 'king' | 'queen' | 'rook' | 'knight'): T
       new THREE.Vector2(0.0, 0.0),
       new THREE.Vector2(0.36, 0.0),
       new THREE.Vector2(0.34, 0.14),
-      new THREE.Vector2(0.21, 0.30),
+      new THREE.Vector2(0.21, 0.3),
       new THREE.Vector2(0.24, 0.72),
       new THREE.Vector2(0.18, 1.12),
-      new THREE.Vector2(0.28, 1.30),
+      new THREE.Vector2(0.28, 1.3),
       new THREE.Vector2(0.12, 1.46),
       new THREE.Vector2(0.0, 1.48)
     );
@@ -65,21 +65,21 @@ function createChessPieceGeometry(kind: 'king' | 'queen' | 'rook' | 'knight'): T
 }
 
 /**
- * Builds REALM 01 — AADI (Stepwell ghats, Torana Archway with swinging temple bells,
- * fire braziers, sunken Akhara wrestling pit, Chaturanga court, Archery monolith,
- * and the continuous stone/track promenade curving through the valley).
+ * Builds ZONE 01 — ORIGINS:
+ * Sandstone Stepwell reflecting pool, floating Bronze & Gold Meridian Compass Ring
+ * framed between the columns, copper braziers, circular raked clay grappling ring,
+ * 8x8 stone tactical courtyard, precision archery monolith, and carved stone route markers.
  */
-export function buildAadiRealm(): AadiRealmHandle {
+export function buildOriginsRealm(): OriginsRealmHandle {
   const group = new THREE.Group();
-  group.name = 'Realm_AADI';
+  group.name = 'Realm_ORIGINS';
 
   const disposables: Array<{ dispose: () => void }> = [];
-  const bells: THREE.Group[] = [];
   const fireLights: Array<{ light: THREE.PointLight; flame: THREE.Mesh; phase: number; baseY: number }> = [];
 
   const sandstone = createSandstonePBR(512, 2, 2);
   const sandstoneFine = createSandstonePBR(512, 1, 1);
-  const akharaClay = createAkharaClayPBR(512);
+  const rakedClay = createRakedEarthPBR(512);
   disposables.push(
     sandstone.map,
     sandstone.bumpMap,
@@ -87,9 +87,9 @@ export function buildAadiRealm(): AadiRealmHandle {
     sandstoneFine.map,
     sandstoneFine.bumpMap,
     sandstoneFine.roughnessMap,
-    akharaClay.map,
-    akharaClay.bumpMap,
-    akharaClay.roughnessMap
+    rakedClay.map,
+    rakedClay.bumpMap,
+    rakedClay.roughnessMap
   );
 
   const stoneMat = new THREE.MeshStandardMaterial({
@@ -108,9 +108,16 @@ export function buildAadiRealm(): AadiRealmHandle {
     metalness: 0.05,
   });
   const bronzeMat = new THREE.MeshStandardMaterial({
-    color: '#c9933b',
-    roughness: 0.32,
-    metalness: 0.85,
+    color: '#c9883b',
+    roughness: 0.28,
+    metalness: 0.88,
+  });
+  const goldMat = new THREE.MeshStandardMaterial({
+    color: '#f5b041',
+    emissive: '#d97706',
+    emissiveIntensity: 0.45,
+    roughness: 0.22,
+    metalness: 0.9,
   });
   const darkStoneMat = new THREE.MeshStandardMaterial({
     color: '#463327',
@@ -118,18 +125,31 @@ export function buildAadiRealm(): AadiRealmHandle {
     metalness: 0.08,
   });
   const paleStoneMat = new THREE.MeshStandardMaterial({
-    color: '#d9c19c',
+    color: '#dcc5a1',
     roughness: 0.74,
     metalness: 0.05,
   });
-  disposables.push(stoneMat, carvedStoneMat, bronzeMat, darkStoneMat, paleStoneMat);
+  const terracottaTrimMat = new THREE.MeshStandardMaterial({
+    color: '#b85432',
+    roughness: 0.72,
+    metalness: 0.08,
+  });
+  disposables.push(
+    stoneMat,
+    carvedStoneMat,
+    bronzeMat,
+    goldMat,
+    darkStoneMat,
+    paleStoneMat,
+    terracottaTrimMat
+  );
 
   const track = <T extends THREE.BufferGeometry | THREE.Material>(item: T): T => {
     disposables.push(item);
     return item;
   };
 
-  // 1. Stepwell Terraced Ghats descending into reflective water (z: -9 to +12)
+  // 1. Stepwell Terraced Ghats descending into reflecting pool
   for (let i = 0; i < 6; i++) {
     const stepW = 22 + i * 1.4;
     const stepD = 2.4;
@@ -142,13 +162,12 @@ export function buildAadiRealm(): AadiRealmHandle {
     group.add(stepMesh);
   }
 
-  // Side stepwell parapet ghats framing the water vista
   for (const side of [-1, 1]) {
-    const ghatWall = new THREE.Mesh(track(new THREE.BoxGeometry(3.2, 1.8, 30)), stoneMat);
-    ghatWall.position.set(side * 12.6, 0.55, 11);
-    ghatWall.castShadow = true;
-    ghatWall.receiveShadow = true;
-    group.add(ghatWall);
+    const wall = new THREE.Mesh(track(new THREE.BoxGeometry(3.2, 1.8, 30)), stoneMat);
+    wall.position.set(side * 12.6, 0.55, 11);
+    wall.castShadow = true;
+    wall.receiveShadow = true;
+    group.add(wall);
 
     const coping = new THREE.Mesh(track(new THREE.BoxGeometry(3.6, 0.3, 30.4)), carvedStoneMat);
     coping.position.set(side * 12.6, 1.55, 11);
@@ -157,12 +176,11 @@ export function buildAadiRealm(): AadiRealmHandle {
     group.add(coping);
   }
 
-  // 2. Monumental Carved Red Sandstone Torana Archway (z = +2, spanning x = ±5.4)
-  const torana = new THREE.Group();
-  torana.position.set(0, 0.25, 2.0);
-  group.add(torana);
+  // 2. Monumental Carved Sandstone Sanctuary Portal + Floating Meridian Compass Ring (z = +2)
+  const portalArch = new THREE.Group();
+  portalArch.position.set(0, 0.25, 2.0);
+  group.add(portalArch);
 
-  // Submerged foundation pier pads under Torana columns
   const pedestalPts = [
     new THREE.Vector2(0.0, 0.0),
     new THREE.Vector2(1.45, 0.0),
@@ -182,28 +200,26 @@ export function buildAadiRealm(): AadiRealmHandle {
     ped.position.set(px, -0.4, 0);
     ped.castShadow = true;
     ped.receiveShadow = true;
-    torana.add(ped);
+    portalArch.add(ped);
 
     const shaft = new THREE.Mesh(shaftGeom, stoneMat);
     shaft.position.set(px, 5.0, 0);
     shaft.castShadow = true;
     shaft.receiveShadow = true;
-    torana.add(shaft);
+    portalArch.add(shaft);
 
-    // Fluted bronze decorative collar bands
     for (const ringY of [2.4, 5.0, 7.6]) {
       const collar = new THREE.Mesh(track(new THREE.TorusGeometry(0.75, 0.07, 10, 24)), bronzeMat);
       collar.rotation.x = Math.PI / 2;
       collar.position.set(px, ringY, 0);
-      torana.add(collar);
+      portalArch.add(collar);
     }
 
     const cap = new THREE.Mesh(capitalGeom, carvedStoneMat);
     cap.position.set(px, 9.0, 0);
     cap.castShadow = true;
-    torana.add(cap);
+    portalArch.add(cap);
 
-    // Stepped corbel brackets leaning inward
     for (let c = 0; c < 3; c++) {
       const corbel = new THREE.Mesh(
         track(new THREE.BoxGeometry(1.4 + c * 0.5, 0.42, 1.5)),
@@ -211,76 +227,68 @@ export function buildAadiRealm(): AadiRealmHandle {
       );
       corbel.position.set(px - side * (0.4 + c * 0.35), 9.55 + c * 0.42, 0);
       corbel.castShadow = true;
-      torana.add(corbel);
+      portalArch.add(corbel);
     }
   }
 
-  // Main carved Torana beams & stepped upper crown
   const lowerLintel = new THREE.Mesh(track(new THREE.BoxGeometry(14.8, 0.95, 1.85)), carvedStoneMat);
   lowerLintel.position.set(0, 10.65, 0);
   lowerLintel.castShadow = true;
   lowerLintel.receiveShadow = true;
-  torana.add(lowerLintel);
+  portalArch.add(lowerLintel);
 
   const upperLintel = new THREE.Mesh(track(new THREE.BoxGeometry(16.2, 0.8, 1.65)), stoneMat);
   upperLintel.position.set(0, 11.75, 0);
   upperLintel.castShadow = true;
-  torana.add(upperLintel);
+  portalArch.add(upperLintel);
 
-  // Decorative carved stone medallions along the upper architrave
   for (let mx = -6; mx <= 6; mx += 2) {
-    const med = new THREE.Mesh(track(new THREE.CylinderGeometry(0.32, 0.32, 1.95, 14)), bronzeMat);
+    const med = new THREE.Mesh(track(new THREE.CylinderGeometry(0.3, 0.3, 1.92, 14)), bronzeMat);
     med.rotation.x = Math.PI / 2;
     med.position.set(mx, 10.65, 0);
-    torana.add(med);
+    portalArch.add(med);
   }
 
-  // Kalash central pinnacle finial
-  const kalashPts = [
-    new THREE.Vector2(0, 0),
-    new THREE.Vector2(0.85, 0),
-    new THREE.Vector2(0.75, 0.3),
-    new THREE.Vector2(0.45, 0.55),
-    new THREE.Vector2(0.62, 0.9),
-    new THREE.Vector2(0.24, 1.35),
-    new THREE.Vector2(0.06, 1.95),
-    new THREE.Vector2(0, 2.05),
-  ];
-  const kalash = new THREE.Mesh(track(new THREE.LatheGeometry(kalashPts, 18)), bronzeMat);
-  kalash.position.set(0, 12.15, 0);
-  kalash.castShadow = true;
-  torana.add(kalash);
+  // Hero Sculpture: Floating Bronze & Gold Meridian Compass Ring above reflecting pool framed by columns
+  const heroCompass = new THREE.Group();
+  heroCompass.position.set(0, 6.1, 2.0);
+  group.add(heroCompass);
 
-  // Hanging Brass Temple Bells suspended under the Torana lintel
-  const bellPts = [
-    new THREE.Vector2(0.02, 0.65),
-    new THREE.Vector2(0.14, 0.58),
-    new THREE.Vector2(0.22, 0.35),
-    new THREE.Vector2(0.38, 0.05),
-    new THREE.Vector2(0.42, 0.0),
-    new THREE.Vector2(0.35, 0.0),
-    new THREE.Vector2(0.20, 0.32),
-    new THREE.Vector2(0.0, 0.52),
-  ];
-  const bellGeom = track(new THREE.LatheGeometry(bellPts, 18));
-  for (const bx of [-3.1, 3.1]) {
-    const bellPivot = new THREE.Group();
-    bellPivot.position.set(bx, 10.18, 0);
+  const compassOuter = new THREE.Mesh(track(new THREE.TorusGeometry(2.35, 0.085, 14, 64)), bronzeMat);
+  const compassInner = new THREE.Mesh(track(new THREE.TorusGeometry(1.72, 0.065, 12, 56)), goldMat);
+  compassInner.rotation.y = Math.PI / 3;
+  const compassTilt = new THREE.Mesh(track(new THREE.TorusGeometry(1.25, 0.045, 10, 48)), bronzeMat);
+  compassTilt.rotation.x = Math.PI / 3;
 
-    const chain = new THREE.Mesh(track(new THREE.CylinderGeometry(0.035, 0.035, 1.6, 8)), bronzeMat);
-    chain.position.y = -0.8;
-    bellPivot.add(chain);
+  // Cardinal bronze spire needles
+  const needleVertical = new THREE.Mesh(track(new THREE.ConeGeometry(0.11, 4.9, 6)), goldMat);
+  const needleSouth = new THREE.Mesh(track(new THREE.ConeGeometry(0.11, 2.4, 6)), bronzeMat);
+  needleSouth.rotation.z = Math.PI;
+  needleSouth.position.y = -1.2;
+  needleVertical.position.y = 0.0;
 
-    const bellMesh = new THREE.Mesh(bellGeom, bronzeMat);
-    bellMesh.position.y = -2.25;
-    bellMesh.castShadow = true;
-    bellPivot.add(bellMesh);
+  const corePrism = new THREE.Mesh(
+    track(new THREE.OctahedronGeometry(0.42, 0)),
+    track(
+      new THREE.MeshStandardMaterial({
+        color: '#fde68a',
+        emissive: '#f59e0b',
+        emissiveIntensity: 1.5,
+        roughness: 0.15,
+        metalness: 0.75,
+      })
+    )
+  );
+  corePrism.scale.set(0.85, 1.4, 0.85);
+  heroCompass.add(compassOuter, compassInner, compassTilt, needleVertical, corePrism);
 
-    torana.add(bellPivot);
-    bells.push(bellPivot);
-  }
+  // Subtle brass apex pinnacle on top of lintel
+  const apexSpire = new THREE.Mesh(track(new THREE.ConeGeometry(0.55, 1.9, 8)), bronzeMat);
+  apexSpire.position.set(0, 13.0, 0);
+  apexSpire.castShadow = true;
+  portalArch.add(apexSpire);
 
-  // 3. Four Sculpted Stone Fire Braziers flanking the ghats
+  // 3. Four Sculpted Stone & Burnished-Copper Fire Braziers flanking the ghats
   const brazierPts = [
     new THREE.Vector2(0.0, 0.0),
     new THREE.Vector2(0.72, 0.0),
@@ -293,7 +301,7 @@ export function buildAadiRealm(): AadiRealmHandle {
     new THREE.Vector2(0.0, 1.55),
   ];
   const brazierGeom = track(new THREE.LatheGeometry(brazierPts, 16));
-  // Crossed-plane medium-quality GLSL flame geometry (zero lag, natural flickering silhouette)
+
   const flamePlaneA = new THREE.PlaneGeometry(1.15, 1.65, 1, 1);
   const flamePlaneB = new THREE.PlaneGeometry(1.15, 1.65, 1, 1);
   flamePlaneB.rotateY(Math.PI / 2);
@@ -312,9 +320,7 @@ export function buildAadiRealm(): AadiRealmHandle {
 
   const flameMat = track(
     new THREE.ShaderMaterial({
-      uniforms: {
-        uTime: { value: 0 },
-      },
+      uniforms: { uTime: { value: 0 } },
       vertexShader: `
         uniform float uTime;
         varying vec2 vUv;
@@ -333,21 +339,19 @@ export function buildAadiRealm(): AadiRealmHandle {
         void main() {
           float x = (vUv.x - 0.5) * 2.0;
           float y = vUv.y;
-          // Teardrop flame envelope with upward tongue ripple
           float ripple = sin(y * 9.0 - uTime * 8.5) * 0.12 + sin(y * 15.0 - uTime * 13.0) * 0.06;
           float width = mix(0.68, 0.04, pow(y, 0.72));
           float dist = abs(x - ripple * y) / max(0.05, width);
           float shape = smoothstep(1.0, 0.18, dist) * smoothstep(0.0, 0.12, y) * smoothstep(1.0, 0.55, y);
           if (shape < 0.02) discard;
 
-          // Hot white-gold core -> amber -> vermilion tip
           float core = smoothstep(0.65, 0.0, dist) * (1.0 - y * 0.85);
-          vec3 tipCol = vec3(0.88, 0.24, 0.06);
-          vec3 midCol = vec3(1.0, 0.58, 0.12);
+          vec3 tipCol = vec3(0.84, 0.34, 0.12);
+          vec3 midCol = vec3(0.98, 0.62, 0.18);
           vec3 coreCol = vec3(1.0, 0.94, 0.72);
           vec3 col = mix(tipCol, midCol, smoothstep(0.0, 0.45, shape));
           col = mix(col, coreCol, core);
-          gl_FragColor = vec4(col * 1.45, shape * 0.92);
+          gl_FragColor = vec4(col * 1.42, shape * 0.92);
         }
       `,
       transparent: true,
@@ -372,7 +376,7 @@ export function buildAadiRealm(): AadiRealmHandle {
 
     const emberCore = new THREE.Mesh(
       track(new THREE.SphereGeometry(0.38, 12, 8)),
-      track(new THREE.MeshBasicMaterial({ color: '#ff6e1a' }))
+      track(new THREE.MeshBasicMaterial({ color: '#e67e22' }))
     );
     emberCore.scale.set(1, 0.45, 1);
     emberCore.position.set(bx, by + 1.56, bz);
@@ -382,54 +386,53 @@ export function buildAadiRealm(): AadiRealmHandle {
     flame.position.set(bx, by + 2.28, bz);
     group.add(flame);
 
-    const pLight = new THREE.PointLight('#ff8428', 18, 22, 1.7);
+    const pLight = new THREE.PointLight('#f59e0b', 18, 22, 1.7);
     pLight.position.set(bx, by + 2.4, bz);
     group.add(pLight);
 
     fireLights.push({ light: pLight, flame, phase: idx * 1.6, baseY: by + 2.28 });
   });
 
-  // 4. Courtyard Stone Paving Slab (z: -60 to -8, x: -13 to +19, y = 1.6)
+  // 4. Courtyard Stone Paving Slab
   const courtSlab = new THREE.Mesh(track(new THREE.BoxGeometry(34, 0.35, 52)), stoneMat);
   courtSlab.position.set(3, 1.48, -34);
   courtSlab.receiveShadow = true;
   group.add(courtSlab);
 
-  // 5. Sunken Circular Raked-Earth Akhara Wrestling Pit (x = -6.2, z = -26)
-  const akharaGroup = new THREE.Group();
-  akharaGroup.position.set(-6.2, 1.66, -26);
-  group.add(akharaGroup);
+  // 5. Circular Terracotta Grappling Ring (x = -6.2, z = -26)
+  const ringArena = new THREE.Group();
+  ringArena.position.set(-6.2, 1.66, -26);
+  group.add(ringArena);
 
-  const rimGeom = track(new THREE.TorusGeometry(6.2, 0.48, 12, 40));
-  const rim = new THREE.Mesh(rimGeom, carvedStoneMat);
+  const rim = new THREE.Mesh(track(new THREE.TorusGeometry(6.2, 0.48, 12, 40)), terracottaTrimMat);
   rim.rotation.x = Math.PI / 2;
   rim.position.y = 0.22;
   rim.castShadow = true;
   rim.receiveShadow = true;
-  akharaGroup.add(rim);
+  ringArena.add(rim);
 
   const outerBench = new THREE.Mesh(track(new THREE.TorusGeometry(7.2, 0.55, 10, 40)), stoneMat);
   outerBench.rotation.x = Math.PI / 2;
   outerBench.position.y = 0.38;
   outerBench.castShadow = true;
   outerBench.receiveShadow = true;
-  akharaGroup.add(outerBench);
+  ringArena.add(outerBench);
 
   const clayDiscMat = track(
     new THREE.MeshStandardMaterial({
-      map: akharaClay.map,
-      bumpMap: akharaClay.bumpMap,
+      map: rakedClay.map,
+      bumpMap: rakedClay.bumpMap,
       bumpScale: 0.08,
-      roughnessMap: akharaClay.roughnessMap,
+      roughnessMap: rakedClay.roughnessMap,
       roughness: 0.9,
     })
   );
   const clayDisc = new THREE.Mesh(track(new THREE.CylinderGeometry(5.85, 5.85, 0.14, 36)), clayDiscMat);
   clayDisc.position.y = 0.04;
   clayDisc.receiveShadow = true;
-  akharaGroup.add(clayDisc);
+  ringArena.add(clayDisc);
 
-  // 6. Inlaid Sandstone Chaturanga Courtyard (x = +8.8, z = -34)
+  // 6. Inlaid Sandstone Strategy Courtyard (8x8 Tactical Grid at x = +8.8, z = -34)
   const boardGroup = new THREE.Group();
   boardGroup.position.set(8.8, 1.68, -34);
   group.add(boardGroup);
@@ -449,13 +452,12 @@ export function buildAadiRealm(): AadiRealmHandle {
     }
   }
 
-  // Sculpted LatheGeometry Architectural Chess Pieces
-  const kingG = track(createChessPieceGeometry('king'));
-  const queenG = track(createChessPieceGeometry('queen'));
-  const rookG = track(createChessPieceGeometry('rook'));
-  const knightG = track(createChessPieceGeometry('knight'));
+  const kingG = track(createStrategyPieceGeometry('king'));
+  const queenG = track(createStrategyPieceGeometry('queen'));
+  const rookG = track(createStrategyPieceGeometry('rook'));
+  const knightG = track(createStrategyPieceGeometry('knight'));
 
-  const piecePlacements: Array<{ geom: THREE.BufferGeometry; mat: THREE.Material; r: number; c: number; s: number }> = [
+  const piecePlacements = [
     { geom: kingG, mat: bronzeMat, r: 1, c: 4, s: 1.35 },
     { geom: queenG, mat: bronzeMat, r: 2, c: 2, s: 1.25 },
     { geom: rookG, mat: paleStoneMat, r: 0, c: 0, s: 1.2 },
@@ -475,7 +477,7 @@ export function buildAadiRealm(): AadiRealmHandle {
     boardGroup.add(piece);
   }
 
-  // 7. Ceremonial Bronze Archery Ring Monolith (x = 0, z = -54)
+  // 7. Precision Bronze Sight-Ring Monolith (x = 0, z = -54)
   const archeryGroup = new THREE.Group();
   archeryGroup.position.set(0, 1.65, -54);
   group.add(archeryGroup);
@@ -494,37 +496,51 @@ export function buildAadiRealm(): AadiRealmHandle {
     archeryGroup.add(pillar);
   }
 
-  const archeryRingGroup = new THREE.Group();
-  archeryRingGroup.position.set(0, 4.7, 0);
-  archeryGroup.add(archeryRingGroup);
+  const sightRingGroup = new THREE.Group();
+  sightRingGroup.position.set(0, 4.7, 0);
+  archeryGroup.add(sightRingGroup);
 
   const outerBronzeRing = new THREE.Mesh(track(new THREE.TorusGeometry(1.75, 0.14, 14, 42)), bronzeMat);
   outerBronzeRing.castShadow = true;
-  archeryRingGroup.add(outerBronzeRing);
+  sightRingGroup.add(outerBronzeRing);
 
-  const innerBronzeRing = new THREE.Mesh(track(new THREE.TorusGeometry(0.95, 0.08, 12, 36)), bronzeMat);
-  archeryRingGroup.add(innerBronzeRing);
+  const innerBronzeRing = new THREE.Mesh(track(new THREE.TorusGeometry(0.95, 0.08, 12, 36)), goldMat);
+  sightRingGroup.add(innerBronzeRing);
 
   const bullseye = new THREE.Mesh(
     track(new THREE.SphereGeometry(0.24, 16, 16)),
-    track(
-      new THREE.MeshStandardMaterial({
-        color: '#ffb74d',
-        emissive: '#ff8a1e',
-        emissiveIntensity: 1.4,
-        roughness: 0.2,
-        metalness: 0.7,
-      })
-    )
+    goldMat
   );
-  archeryRingGroup.add(bullseye);
+  sightRingGroup.add(bullseye);
 
-  // 8. Winding Carved Stone -> Track Promenade Path connecting AADI -> VIRASAT -> UDAAN
+  // Carved Route Monoliths framing walkway from Origins toward Grounds
+  const markerGeom = track(new THREE.BoxGeometry(0.85, 2.5, 0.85));
+  const capGeom = track(new THREE.BoxGeometry(1.05, 0.2, 1.05));
+  for (const mz of [-18, -32, -46]) {
+    for (const side of [-1, 1]) {
+      const mx = getPromenadeX(mz) + side * 4.2;
+      const my = getTerrainHeight(mx, mz);
+      const monolith = new THREE.Group();
+      monolith.position.set(mx, my, mz);
+
+      const shaft = new THREE.Mesh(markerGeom, stoneMat);
+      shaft.position.y = 1.25;
+      shaft.castShadow = true;
+      monolith.add(shaft);
+
+      const bronzeCap = new THREE.Mesh(capGeom, bronzeMat);
+      bronzeCap.position.y = 2.55;
+      monolith.add(bronzeCap);
+
+      group.add(monolith);
+    }
+  }
+
+  // 8. Winding Carved Stone Promenade Path (Origins -> Grounds -> Arena)
   const pathPoints: THREE.Vector3[] = [];
   for (let z = -8; z >= -160; z -= 2.5) {
     const px = getPromenadeX(z);
     let py = getTerrainHeight(px, z) + 0.08;
-    // Smoothly ramp up onto the arched bridge deck (z: -77..-95, deck at y = 3.28)
     if (z <= -75 && z >= -97) {
       const bridgeMid = Math.max(0, 1 - Math.abs(z + 86) / 11);
       const smoothRamp = bridgeMid * bridgeMid * (3 - 2 * bridgeMid);
@@ -570,10 +586,15 @@ export function buildAadiRealm(): AadiRealmHandle {
 
   const update = (elapsed: number): void => {
     flameMat.uniforms.uTime.value = elapsed;
-    bells.forEach((b, i) => {
-      b.rotation.z = Math.sin(elapsed * 1.45 + i * 1.2) * 0.045;
-    });
-    archeryRingGroup.rotation.y = Math.sin(elapsed * 0.45) * 0.22;
+
+    // Slow kinetic rotation of floating Hero Compass Ring
+    heroCompass.position.y = 6.1 + Math.sin(elapsed * 1.1) * 0.16;
+    compassOuter.rotation.y = elapsed * 0.25;
+    compassInner.rotation.y = -elapsed * 0.42;
+    compassTilt.rotation.z = elapsed * 0.3;
+    corePrism.rotation.y = elapsed * 0.65;
+
+    sightRingGroup.rotation.y = Math.sin(elapsed * 0.45) * 0.22;
 
     for (const f of fireLights) {
       const flicker =

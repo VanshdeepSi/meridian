@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { REALMS, RealmId } from '../data/urjaData';
+import { REALMS, RealmId } from '../data/meridianData';
 
 export interface ProjectedAnchor {
   id: RealmId;
@@ -35,10 +35,10 @@ const FLIGHT_KEYS: Keyframe[] = [
 ];
 
 const DRAWER_FOCUS_SHOTS: Record<RealmId, { pos: [number, number, number]; look: [number, number, number] }> = {
-  aadi: { pos: [8.5, 5.6, -6], look: [4.2, 2.8, -32] },
-  virasat: { pos: [12.0, 10.5, -96], look: [9.0, 2.8, -122] },
-  udaan: { pos: [21.0, 14.5, -200], look: [7.5, 6.2, -222] },
-  vijay: { pos: [11.5, 37.4, -295], look: [5.5, 35.4, -315] },
+  origins: { pos: [8.5, 5.6, -6], look: [4.2, 2.8, -32] },
+  grounds: { pos: [12.0, 10.5, -96], look: [9.0, 2.8, -122] },
+  arena: { pos: [21.0, 14.5, -200], look: [7.5, 6.2, -222] },
+  horizon: { pos: [11.5, 37.4, -295], look: [5.5, 35.4, -315] },
 };
 
 export class CinemaCameraRig {
@@ -62,7 +62,7 @@ export class CinemaCameraRig {
 
   private focusedRealm: RealmId | null = null;
   private focusBlend = 0;
-  private activeFocusShot = DRAWER_FOCUS_SHOTS.aadi;
+  private activeFocusShot = DRAWER_FOCUS_SHOTS.origins;
 
   private editorialActive = false;
   private isMobileViewport = false;

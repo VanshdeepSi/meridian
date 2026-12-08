@@ -1,5 +1,5 @@
 import React from 'react';
-import { REALMS, RealmId } from '../data/urjaData';
+import { REALMS, RealmId } from '../data/meridianData';
 
 interface HotspotLayerProps {
   pinRefs: React.MutableRefObject<Record<RealmId, HTMLButtonElement | null>>;
@@ -46,7 +46,7 @@ export const HotspotLayer: React.FC<HotspotLayerProps> = ({
                 0{idx + 1} · {realm.name}
               </span>
               <span className="font-mono-tabular hidden text-[10px] text-slate-300 sm:inline">
-                SWOOP IN →
+                FLY IN →
               </span>
             </div>
           ) : (

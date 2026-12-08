@@ -77,8 +77,8 @@ export class NatureSystem {
   private readonly cloudTexture: THREE.CanvasTexture;
   private readonly emberPoints: THREE.Points;
   private readonly emberMaterial: THREE.ShaderMaterial;
-  private readonly vijaySparks: THREE.Points;
-  private readonly vijaySparkMat: THREE.ShaderMaterial;
+  private readonly horizonSparks: THREE.Points;
+  private readonly horizonSparkMat: THREE.ShaderMaterial;
   private readonly disposables: Array<{ dispose: () => void }> = [];
 
   constructor() {
@@ -165,7 +165,7 @@ export class NatureSystem {
       dummy.updateMatrix();
       this.grassMesh.setMatrixAt(placed, dummy.matrix);
 
-      // Subtle warm golden-green variation in AADI vs emerald in VIRASAT
+      // Subtle warm golden-sage variation in Origins vs Grounds
       const warmMix = THREE.MathUtils.clamp((z + 110) / 140, 0, 1);
       tintColor.setRGB(
         0.85 + warmMix * 0.22 + (rand() - 0.5) * 0.14,
@@ -182,7 +182,7 @@ export class NatureSystem {
     }
     this.group.add(this.grassMesh);
 
-    // 2. Volumetric Drifting Cloud Layers (Valley peaks + Cloud-Piercing VIJAY Deck)
+    // 2. Volumetric Drifting Cloud Layers (Valley peaks + Cloud-Piercing Horizon Deck)
     this.cloudTexture = createCloudBillboardTexture(256);
     this.disposables.push(this.cloudTexture);
 
@@ -207,7 +207,7 @@ export class NatureSystem {
       this.cloudMeshes.push({ sprite, baseX, speed: 0.15 + rand() * 0.25, amp: 8 + rand() * 12 });
     }
 
-    // Luminous cloud-piercing layer strictly beneath the elevated VIJAY Sky-Arena (y = 21..25)
+    // Luminous cloud-piercing layer strictly beneath the elevated Horizon Observatory (y = 21..25)
     for (let i = 0; i < 30; i++) {
       const mat = new THREE.SpriteMaterial({
         map: this.cloudTexture,
@@ -230,8 +230,8 @@ export class NatureSystem {
       this.cloudMeshes.push({ sprite, baseX, speed: 0.22 + rand() * 0.2, amp: 5 + rand() * 6 });
     }
 
-    // 4. Floating Golden Dawn Embers & Sunlit Dust Motes (AADI + VIRASAT)
-    const emberCount = 480;
+    // 4. Floating Golden Dawn Dust Motes & Warm Embers (Origins + Grounds)
+    const emberCount = 520;
     const emberPos = new Float32Array(emberCount * 3);
     const emberSeed = new Float32Array(emberCount);
     for (let i = 0; i < emberCount; i++) {
@@ -280,8 +280,8 @@ export class NatureSystem {
     this.emberPoints = new THREE.Points(emberGeom, this.emberMaterial);
     this.group.add(this.emberPoints);
 
-    // 5. Ascending Championship Particles around VIJAY Sky-Arena
-    const vCount = 320;
+    // 5. Ascending Telemetry Particles around Horizon Observatory
+    const vCount = 340;
     const vPos = new Float32Array(vCount * 3);
     const vSeed = new Float32Array(vCount);
     for (let i = 0; i < vCount; i++) {
@@ -297,7 +297,7 @@ export class NatureSystem {
     vGeom.setAttribute('aSeed', new THREE.BufferAttribute(vSeed, 1));
     this.disposables.push(vGeom);
 
-    this.vijaySparkMat = new THREE.ShaderMaterial({
+    this.horizonSparkMat = new THREE.ShaderMaterial({
       uniforms: { uTime: { value: 0 } },
       vertexShader: `
         attribute float aSeed;
@@ -329,15 +329,15 @@ export class NatureSystem {
       depthWrite: false,
       blending: THREE.AdditiveBlending,
     });
-    this.disposables.push(this.vijaySparkMat);
-    this.vijaySparks = new THREE.Points(vGeom, this.vijaySparkMat);
-    this.group.add(this.vijaySparks);
+    this.disposables.push(this.horizonSparkMat);
+    this.horizonSparks = new THREE.Points(vGeom, this.horizonSparkMat);
+    this.group.add(this.horizonSparks);
   }
 
   public update(elapsed: number, progress: number): void {
     this.grassUniforms.uTime.value = elapsed;
     this.emberMaterial.uniforms.uTime.value = elapsed;
-    this.vijaySparkMat.uniforms.uTime.value = elapsed;
+    this.horizonSparkMat.uniforms.uTime.value = elapsed;
 
     // Tint clouds subtly as time-of-day shifts from dawn peach to night cyan-silver
     const cloudTint = new THREE.Color('#FFEAD5');

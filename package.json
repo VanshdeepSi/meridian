@@ -1,7 +1,8 @@
 {
-  "name": "urja-2027-world",
+  "name": "meridian-living-arena",
   "private": true,
-  "version": "1.0.0",
+  "version": "3.0.0",
+  "description": "MERIDIAN: An interactive 3D WebGL architectural exhibition and live sports-tech platform spanning four eras of competitive play.",
   "type": "module",
   "scripts": {
     "dev": "vite",

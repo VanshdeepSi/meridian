@@ -1,10 +1,10 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Lenis from 'lenis';
-import { REALMS, RealmId } from './data/urjaData';
+import { REALMS, RealmId } from './data/meridianData';
 import { audioEngine } from './lib/audioEngine';
 import { ProjectedAnchor } from './world/cameraRig';
 import { WorldEngine } from './world/WorldEngine';
-import { UrjaProvider, useUrja } from './context/UrjaStore';
+import { MeridianProvider, useMeridian } from './context/ArenaStore';
 import { CinemaHud } from './components/CinemaHud';
 import { EditorialColumn } from './components/EditorialColumn';
 import { HotspotLayer } from './components/HotspotLayer';
@@ -19,16 +19,16 @@ const LivingValleyExperience: React.FC = () => {
     userRank,
     ledHeadline,
     featuredScoreSummary,
-  } = useUrja();
+  } = useMeridian();
 
   const canvasHostRef = useRef<HTMLDivElement | null>(null);
   const engineRef = useRef<WorldEngine | null>(null);
   const lenisRef = useRef<Lenis | null>(null);
   const pinRefs = useRef<Record<RealmId, HTMLButtonElement | null>>({
-    aadi: null,
-    virasat: null,
-    udaan: null,
-    vijay: null,
+    origins: null,
+    grounds: null,
+    arena: null,
+    horizon: null,
   });
 
   const [progress, setProgress] = useState(0);
@@ -36,9 +36,9 @@ const LivingValleyExperience: React.FC = () => {
   const [isAutoFlight, setIsAutoFlight] = useState(false);
   const [isAudioOn, setIsAudioOn] = useState(false);
   const [hideText, setHideText] = useState(false);
-  const [vijayTab, setVijayTab] = useState<'predict' | 'checkin' | 'points' | 'goodies' | 'app' | undefined>(
-    undefined
-  );
+  const [horizonTab, setHorizonTab] = useState<
+    'predict' | 'checkin' | 'leaderboard' | 'vault' | 'pass' | undefined
+  >(undefined);
 
   const dragStateRef = useRef<{ active: boolean; lastX: number; lastY: number }>({
     active: false,
@@ -133,7 +133,7 @@ const LivingValleyExperience: React.FC = () => {
     };
   }, [handleAnchorsUpdate]);
 
-  // Sync live UrjaStore scores, leaderboard & pass into 3D Stadium LED + VIJAY Holograms
+  // Sync live ArenaStore scores, leaderboard & pass into 3D Stadium LED + Horizon Holograms
   useEffect(() => {
     engineRef.current?.syncScoreboard(ledHeadline, leaderboard, featuredScoreSummary, {
       points,
@@ -212,15 +212,15 @@ const LivingValleyExperience: React.FC = () => {
     setIsAutoFlight(false);
     setHideText(false);
 
-    if (realmId === 'vijay' && subTarget === 'points') {
-      setVijayTab('points');
+    if (realmId === 'horizon' && (subTarget === 'points' || subTarget === 'vault')) {
+      setHorizonTab(subTarget === 'vault' ? 'vault' : 'predict');
     }
 
     const scrollTargetEl =
       subTarget === 'pass'
-        ? document.getElementById('section-aadi-pass')
-        : subTarget === 'points'
-        ? document.getElementById('section-vijay-points')
+        ? document.getElementById('section-origins-pass')
+        : subTarget === 'points' || subTarget === 'vault'
+        ? document.getElementById('section-horizon-points')
         : document.getElementById(`chapter-${realmId}`);
 
     const lenis = lenisRef.current;
@@ -286,7 +286,7 @@ const LivingValleyExperience: React.FC = () => {
         className={`fixed inset-0 z-0 ${isValleyMap ? 'cursor-grab active:cursor-grabbing' : ''}`}
       />
 
-      {/* Stage 0 Front-and-Center Official URJA '27 Logo Vista */}
+      {/* Stage 0 Front-and-Center MERIDIAN Living Arena Vista */}
       <LandingStage
         progress={progress}
         isValleyMap={isValleyMap}
@@ -335,7 +335,7 @@ const LivingValleyExperience: React.FC = () => {
       {/* Single-Scroll Synchronized Editorial Column (Desktop Right 40%, Mobile Below 42vh) */}
       <EditorialColumn
         visible={showEditorialColumn}
-        vijayRequestedTab={vijayTab}
+        horizonRequestedTab={horizonTab}
         onToggleFull3D={() => setHideText(true)}
       />
 
@@ -358,9 +358,9 @@ const LivingValleyExperience: React.FC = () => {
 
 export function App() {
   return (
-    <UrjaProvider>
+    <MeridianProvider>
       <LivingValleyExperience />
-    </UrjaProvider>
+    </MeridianProvider>
   );
 }
 

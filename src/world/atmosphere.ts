@@ -25,79 +25,79 @@ interface EraAtmosphereKey {
 
 const ERA_KEYS: EraAtmosphereKey[] = [
   {
-    t: 0.0, // AADI — Golden Himalayan Dawn
-    sunElevation: 7.0,
+    t: 0.0, // ORIGINS — Warm Sandstone & Copper Alpine Dawn
+    sunElevation: 7.5,
     sunAzimuth: 178.0,
-    turbidity: 8.0,
-    rayleigh: 2.6,
-    mieCoeff: 0.006,
+    turbidity: 7.4,
+    rayleigh: 2.5,
+    mieCoeff: 0.0055,
     mieG: 0.82,
-    fogColor: new THREE.Color('#D8A97C'),
-    fogDensity: 0.0042,
-    sunColor: new THREE.Color('#FFD296'),
-    sunIntensity: 3.1,
-    hemiSky: new THREE.Color('#FFE4BE'),
-    hemiGround: new THREE.Color('#5C3A21'),
-    hemiIntensity: 1.05,
-    waterColor: new THREE.Color('#193338'),
-    waterSunColor: new THREE.Color('#FFD699'),
+    fogColor: new THREE.Color('#DFB287'),
+    fogDensity: 0.0040,
+    sunColor: new THREE.Color('#FFCF8C'),
+    sunIntensity: 3.15,
+    hemiSky: new THREE.Color('#FFE4C2'),
+    hemiGround: new THREE.Color('#613B24'),
+    hemiIntensity: 1.08,
+    waterColor: new THREE.Color('#163C3E'),
+    waterSunColor: new THREE.Color('#FFE0A8'),
     starAlpha: 0.0,
   },
   {
-    t: 0.33, // VIRASAT — Radiant Late-Afternoon Sun
+    t: 0.33, // GROUNDS — Sage Mist & Late Afternoon Sun
     sunElevation: 24.0,
     sunAzimuth: 146.0,
     turbidity: 4.5,
     rayleigh: 1.5,
     mieCoeff: 0.004,
     mieG: 0.78,
-    fogColor: new THREE.Color('#C9B89D'),
+    fogColor: new THREE.Color('#C8BFA8'),
     fogDensity: 0.0029,
     sunColor: new THREE.Color('#FFF0D4'),
     sunIntensity: 3.4,
     hemiSky: new THREE.Color('#CBE2FF'),
-    hemiGround: new THREE.Color('#594C36'),
+    hemiGround: new THREE.Color('#524A38'),
     hemiIntensity: 1.15,
-    waterColor: new THREE.Color('#123D48'),
+    waterColor: new THREE.Color('#15464F'),
     waterSunColor: new THREE.Color('#FFF1D6'),
     starAlpha: 0.0,
   },
   {
-    t: 0.66, // UDAAN — Electric Crimson-Indigo Twilight
+    t: 0.66, // ARENA — Deep Obsidian Slate, Amber & Electric Cyan Twilight
     sunElevation: 2.5,
     sunAzimuth: 194.0,
-    turbidity: 10.0,
-    rayleigh: 3.4,
-    mieCoeff: 0.009,
+    turbidity: 9.2,
+    rayleigh: 3.1,
+    mieCoeff: 0.0085,
     mieG: 0.85,
-    fogColor: new THREE.Color('#131D33'),
-    fogDensity: 0.0044,
-    sunColor: new THREE.Color('#FF7B54'),
-    sunIntensity: 1.6,
-    hemiSky: new THREE.Color('#394F7E'),
-    hemiGround: new THREE.Color('#121826'),
-    hemiIntensity: 0.82,
-    waterColor: new THREE.Color('#0B1829'),
-    waterSunColor: new THREE.Color('#FF8B5E'),
-    starAlpha: 0.28,
+    fogColor: new THREE.Color('#0F1A2E'),
+    fogDensity: 0.0042,
+    sunColor: new THREE.Color('#F59E0B'),
+    sunIntensity: 1.55,
+    hemiSky: new THREE.Color('#385780'),
+    hemiGround: new THREE.Color('#101622'),
+    hemiIntensity: 0.85,
+    waterColor: new THREE.Color('#091322'),
+    waterSunColor: new THREE.Color('#38BDF8'),
+    starAlpha: 0.34,
   },
   {
-    t: 1.0, // VIJAY — Deep Starlit Night Above the Clouds
+    t: 1.0, // HORIZON — Starlit Obsidian Observatory Dome
     sunElevation: -6.0,
     sunAzimuth: 180.0,
-    turbidity: 2.2,
-    rayleigh: 0.7,
-    mieCoeff: 0.003,
+    turbidity: 2.0,
+    rayleigh: 0.65,
+    mieCoeff: 0.0028,
     mieG: 0.75,
-    fogColor: new THREE.Color('#060A14'),
-    fogDensity: 0.0032,
+    fogColor: new THREE.Color('#050912'),
+    fogDensity: 0.0030,
     sunColor: new THREE.Color('#8FB8FF'),
-    sunIntensity: 1.35,
-    hemiSky: new THREE.Color('#1E3254'),
+    sunIntensity: 1.38,
+    hemiSky: new THREE.Color('#1E3459'),
     hemiGround: new THREE.Color('#090D16'),
-    hemiIntensity: 0.75,
+    hemiIntensity: 0.78,
     waterColor: new THREE.Color('#050A14'),
-    waterSunColor: new THREE.Color('#66A8FF'),
+    waterSunColor: new THREE.Color('#38BDF8'),
     starAlpha: 1.0,
   },
 ];
@@ -130,7 +130,7 @@ export class AtmosphereSystem {
     this.sky.scale.setScalar(450000);
     scene.add(this.sky);
 
-    // 3. Reflective Planar Water covering AADI stepwell + VIRASAT river
+    // 3. Reflective Planar Water covering Origins stepwell pool & Grounds river
     this.waterNormals = createWaterNormalsTexture(512);
     const waterGeom = new THREE.PlaneGeometry(150, 230);
     this.water = new Water(waterGeom, {
@@ -138,9 +138,9 @@ export class AtmosphereSystem {
       textureHeight: 512,
       waterNormals: this.waterNormals,
       sunDirection: new THREE.Vector3(0, 0.2, -1),
-      sunColor: 0xffd699,
-      waterColor: 0x193338,
-      distortionScale: 0.95,
+      sunColor: 0xffe0a8,
+      waterColor: 0x163c3e,
+      distortionScale: 0.9,
       fog: true,
     });
     this.water.rotation.x = -Math.PI / 2;
@@ -214,7 +214,7 @@ export class AtmosphereSystem {
           vColor = aColor;
           vec4 mv = modelViewMatrix * vec4(position, 1.0);
           gl_Position = projectionMatrix * mv;
-          gl_PointSize = clamp(2.4 + sin(aSeed) * 1.4, 1.2, 4.0);
+          gl_PointSize = clamp(2.8 + sin(aSeed) * 1.6, 1.4, 4.6);
         }
       `,
       fragmentShader: `
@@ -319,7 +319,7 @@ export class AtmosphereSystem {
     this.sunLight.intensity = THREE.MathUtils.lerp(k0.sunIntensity, k1.sunIntensity, localT);
     this.skyTintColor.copy(this.sunLight.color);
 
-    // Keep shadow-casting directional light above horizon even when Sky sun dips below -6° in VIJAY
+    // Keep shadow-casting directional light above horizon even when Sky sun dips below -6° in Horizon
     const shadowElev = elev < 6 ? THREE.MathUtils.lerp(18, 6, Math.max(0, elev + 6) / 12) : elev;
     const sPhi = THREE.MathUtils.degToRad(90 - shadowElev);
     this.tempSunPos.setFromSphericalCoords(1, sPhi, theta).normalize();

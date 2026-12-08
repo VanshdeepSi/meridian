@@ -7,7 +7,7 @@ import {
   LiveLedRibbon,
 } from '../pbrTextures';
 
-export interface UdaanRealmHandle {
+export interface ArenaRealmHandle {
   group: THREE.Group;
   setLedHeadline: (headline: string) => void;
   update: (delta: number, elapsed: number) => void;
@@ -53,14 +53,14 @@ function createVolumetricBeamMaterial(colorHex: string, opacity = 0.16): THREE.S
 }
 
 /**
- * Builds REALM 03 — UDAAN:
- * Illuminated Concrete & Steel Players' Tunnel -> Multi-tiered International Stadium Bowl,
- * mowed emerald Football Pitch, 360° Live LED Perimeter Ribbon, Cantilevered Roof Arches,
- * 4 Floodlight Towers with Volumetric Cones, Crowd Flash Sparkles, and Broadcast Drones.
+ * Builds ZONE 03 — ARENA:
+ * Players' Tunnel transitioning warm-amber -> electric-cyan lighting, Hybrid Stadium Bowl
+ * (slate navy, muted terracotta & brushed steel tiers), Live 360° MERIDIAN LED Perimeter Ribbon,
+ * Floodlight Towers, and East Pavilion Basketball/Volleyball Plaza.
  */
-export function buildUdaanRealm(): UdaanRealmHandle {
+export function buildArenaRealm(): ArenaRealmHandle {
   const group = new THREE.Group();
-  group.name = 'Realm_UDAAN';
+  group.name = 'Realm_ARENA';
 
   const disposables: Array<{ dispose: () => void }> = [];
   const track = <T extends THREE.BufferGeometry | THREE.Material | THREE.Texture>(item: T): T => {
@@ -90,42 +90,41 @@ export function buildUdaanRealm(): UdaanRealmHandle {
 
   const concreteMat = track(
     new THREE.MeshStandardMaterial({
-      color: '#252d3b',
-      roughness: 0.78,
-      metalness: 0.14,
+      color: '#1c2433',
+      roughness: 0.72,
+      metalness: 0.22,
     })
   );
-  const darkSteelMat = track(
+  const brushedSteelMat = track(
     new THREE.MeshStandardMaterial({
-      color: '#192130',
-      roughness: 0.36,
-      metalness: 0.82,
+      color: '#334155',
+      roughness: 0.34,
+      metalness: 0.84,
     })
   );
   const whiteTrussMat = track(
     new THREE.MeshStandardMaterial({
       color: '#e2e8f0',
       roughness: 0.32,
-      metalness: 0.55,
+      metalness: 0.58,
     })
   );
-  const seatMatA = track(new THREE.MeshStandardMaterial({ color: '#1b355e', roughness: 0.65 }));
-  const seatMatB = track(new THREE.MeshStandardMaterial({ color: '#b83925', roughness: 0.65 }));
+  const seatSlateNavy = track(new THREE.MeshStandardMaterial({ color: '#142033', roughness: 0.65 }));
+  const seatTerracotta = track(new THREE.MeshStandardMaterial({ color: '#9e4a36', roughness: 0.65 }));
 
   const pitchY = 4.22;
   const centerZ = -222;
 
-  // 1. Illuminated Concrete & Steel Stadium Players' Tunnel (z = -161 to -190, floor y = 4.22)
+  // 1. Illuminated Steel & Concrete Players' Tunnel (warm amber entrance -> electric cyan stadium exit)
   const tunnelGroup = new THREE.Group();
   tunnelGroup.position.set(0, pitchY, -175.5);
   group.add(tunnelGroup);
 
-  const tunnelFloor = new THREE.Mesh(track(new THREE.BoxGeometry(8.4, 0.25, 30)), darkSteelMat);
+  const tunnelFloor = new THREE.Mesh(track(new THREE.BoxGeometry(8.4, 0.25, 30)), brushedSteelMat);
   tunnelFloor.position.y = 0.08;
   tunnelFloor.receiveShadow = true;
   tunnelGroup.add(tunnelFloor);
 
-  // Side walls & roof slab framing clean 7.6m wide x 5.4m high bore
   for (const sx of [-4.2, 4.2]) {
     const wall = new THREE.Mesh(track(new THREE.BoxGeometry(0.8, 5.8, 30)), concreteMat);
     wall.position.set(sx, 2.9, 0);
@@ -138,43 +137,56 @@ export function buildUdaanRealm(): UdaanRealmHandle {
   ceiling.castShadow = true;
   tunnelGroup.add(ceiling);
 
-  // Overhead and sidewall luminous LED ribs inside tunnel
-  const stripMat = track(
-    new THREE.MeshStandardMaterial({
-      color: '#ff9068',
-      emissive: '#ff5e3a',
-      emissiveIntensity: 2.2,
-      roughness: 0.2,
-    })
-  );
-  const cyanStripMat = track(
-    new THREE.MeshStandardMaterial({
-      color: '#a5f3fc',
-      emissive: '#38bdf8',
-      emissiveIntensity: 1.9,
-      roughness: 0.2,
-    })
-  );
+  const amberColor = new THREE.Color('#f59e0b');
+  const cyanColor = new THREE.Color('#38bdf8');
 
+  // 9 ribs progressing smoothly from warm amber (z=+13 entrance) to crisp electric cyan (z=-13 exit)
   for (let i = 0; i < 9; i++) {
-    const rz = -13 + i * 3.25;
-    const topBar = new THREE.Mesh(track(new THREE.BoxGeometry(6.8, 0.16, 0.24)), i % 2 === 0 ? stripMat : cyanStripMat);
+    const rz = 13 - i * 3.25;
+    const mixFactor = i / 8;
+    const ribCol = amberColor.clone().lerp(cyanColor, mixFactor);
+    const ribMat = track(
+      new THREE.MeshStandardMaterial({
+        color: ribCol,
+        emissive: ribCol,
+        emissiveIntensity: 2.1,
+        roughness: 0.2,
+      })
+    );
+
+    const topBar = new THREE.Mesh(track(new THREE.BoxGeometry(6.8, 0.16, 0.24)), ribMat);
     topBar.position.set(0, 5.52, rz);
     tunnelGroup.add(topBar);
 
     for (const sx of [-3.74, 3.74]) {
-      const sideBar = new THREE.Mesh(track(new THREE.BoxGeometry(0.12, 4.4, 0.2)), stripMat);
+      const sideBar = new THREE.Mesh(track(new THREE.BoxGeometry(0.12, 4.4, 0.2)), ribMat);
       sideBar.position.set(sx, 2.8, rz);
       tunnelGroup.add(sideBar);
     }
   }
 
-  // Dramatic illuminated Portal Frame at Tunnel Exit (z = -190)
+  const cyanStripMat = track(
+    new THREE.MeshStandardMaterial({
+      color: '#a5f3fc',
+      emissive: '#38bdf8',
+      emissiveIntensity: 2.0,
+      roughness: 0.2,
+    })
+  );
+  const amberStripMat = track(
+    new THREE.MeshStandardMaterial({
+      color: '#fde68a',
+      emissive: '#f59e0b',
+      emissiveIntensity: 1.8,
+      roughness: 0.2,
+    })
+  );
+
   const portalGlow = new THREE.Mesh(track(new THREE.BoxGeometry(8.8, 0.3, 0.4)), cyanStripMat);
   portalGlow.position.set(0, 5.75, -14.8);
   tunnelGroup.add(portalGlow);
 
-  // 2. Single Hybrid Cricket + Football Championship Stadium Ground (center: 0, 4.22, -222)
+  // 2. Hybrid Championship Stadium Ground
   const hybridMat = track(
     new THREE.MeshStandardMaterial({
       map: hybridPbr.map,
@@ -190,10 +202,9 @@ export function buildUdaanRealm(): UdaanRealmHandle {
   hybridField.receiveShadow = true;
   group.add(hybridField);
 
-  // Outer athletics track apron around Hybrid Ground
   const apron = new THREE.Mesh(
     track(new THREE.CircleGeometry(31.5, 64)),
-    track(new THREE.MeshStandardMaterial({ color: '#6b2727', roughness: 0.84 }))
+    track(new THREE.MeshStandardMaterial({ color: '#7a372e', roughness: 0.84 }))
   );
   apron.rotation.x = -Math.PI / 2;
   apron.scale.set(0.92, 1.12, 1);
@@ -201,7 +212,6 @@ export function buildUdaanRealm(): UdaanRealmHandle {
   apron.receiveShadow = true;
   group.add(apron);
 
-  // White Cricket boundary rope ring
   const boundaryRope = new THREE.Mesh(
     track(new THREE.TorusGeometry(24.8, 0.09, 8, 64)),
     track(new THREE.MeshStandardMaterial({ color: '#f8fafc', roughness: 0.4 }))
@@ -211,9 +221,8 @@ export function buildUdaanRealm(): UdaanRealmHandle {
   boundaryRope.position.set(0, pitchY + 0.1, centerZ);
   group.add(boundaryRope);
 
-  // 6 Sculpted Wooden Stumps & Bails at both ends of the 22-yard center pitch
   const stumpMat = track(new THREE.MeshStandardMaterial({ color: '#f3d18a', roughness: 0.35 }));
-  const bailMat = track(new THREE.MeshStandardMaterial({ color: '#e63946', roughness: 0.3 }));
+  const bailMat = track(new THREE.MeshStandardMaterial({ color: '#f59e0b', roughness: 0.3 }));
   for (const endDir of [-1, 1]) {
     const sz = centerZ + endDir * 5.6;
     for (const sx of [-0.14, 0, 0.14]) {
@@ -227,7 +236,6 @@ export function buildUdaanRealm(): UdaanRealmHandle {
     group.add(bail);
   }
 
-  // 3D Football Goalposts with nets at both ends of the Hybrid Ground (z = centerZ ± 25.4)
   const postMat = track(new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.25 }));
   const netMat = track(
     new THREE.MeshBasicMaterial({ color: '#cbd5e1', wireframe: true, transparent: true, opacity: 0.38 })
@@ -254,9 +262,8 @@ export function buildUdaanRealm(): UdaanRealmHandle {
     group.add(goalGroup);
   }
 
-  // Fluttering Corner Flags on the Hybrid Football Pitch
   const flagMeshes: THREE.Mesh[] = [];
-  const flagMat = track(new THREE.MeshStandardMaterial({ color: '#22d3ee', side: THREE.DoubleSide }));
+  const flagMat = track(new THREE.MeshStandardMaterial({ color: '#38bdf8', side: THREE.DoubleSide }));
   for (const fx of [-17.1, 17.1]) {
     for (const fz of [centerZ - 25.4, centerZ + 25.4]) {
       const pole = new THREE.Mesh(track(new THREE.CylinderGeometry(0.04, 0.04, 1.5, 8)), postMat);
@@ -270,7 +277,7 @@ export function buildUdaanRealm(): UdaanRealmHandle {
     }
   }
 
-  // 2C. East Championship Court Plaza: Floodlit Basketball Court (x = +64, z = -206)
+  // East Court Plaza: Floodlit Basketball Court
   const bbGroup = new THREE.Group();
   bbGroup.position.set(64, pitchY, -206);
   group.add(bbGroup);
@@ -295,8 +302,6 @@ export function buildUdaanRealm(): UdaanRealmHandle {
   bbCourt.receiveShadow = true;
   bbGroup.add(bbCourt);
 
-  // Two Authentic 3D Cantilevered Basketball Hoops (tempered glass backboards + orange rims + nylon nets)
-  const navyStanchionMat = track(new THREE.MeshStandardMaterial({ color: '#112952', roughness: 0.35, metalness: 0.75 }));
   const glassMat = track(
     new THREE.MeshPhysicalMaterial({
       color: '#e0f2fe',
@@ -307,12 +312,12 @@ export function buildUdaanRealm(): UdaanRealmHandle {
       transmission: 0.35,
     })
   );
-  const rimMat = track(new THREE.MeshStandardMaterial({ color: '#f97316', roughness: 0.3, metalness: 0.6 }));
+  const rimMat = track(new THREE.MeshStandardMaterial({ color: '#f59e0b', roughness: 0.3, metalness: 0.6 }));
   const nylonNetMat = track(
     new THREE.MeshBasicMaterial({ color: '#f8fafc', wireframe: true, transparent: true, opacity: 0.75 })
   );
   const shotClockMat = track(
-    new THREE.MeshStandardMaterial({ color: '#ef4444', emissive: '#ef4444', emissiveIntensity: 1.8 })
+    new THREE.MeshStandardMaterial({ color: '#38bdf8', emissive: '#38bdf8', emissiveIntensity: 1.8 })
   );
 
   for (const dir of [-1, 1]) {
@@ -320,16 +325,16 @@ export function buildUdaanRealm(): UdaanRealmHandle {
     hoop.position.set(0, 0.09, dir * 13.8);
     if (dir === 1) hoop.rotation.y = Math.PI;
 
-    const base = new THREE.Mesh(track(new THREE.BoxGeometry(1.1, 0.9, 1.6)), navyStanchionMat);
+    const base = new THREE.Mesh(track(new THREE.BoxGeometry(1.1, 0.9, 1.6)), brushedSteelMat);
     base.position.set(0, 0.45, -0.8);
     hoop.add(base);
 
-    const post = new THREE.Mesh(track(new THREE.BoxGeometry(0.26, 3.3, 0.26)), navyStanchionMat);
+    const post = new THREE.Mesh(track(new THREE.BoxGeometry(0.26, 3.3, 0.26)), brushedSteelMat);
     post.position.set(0, 1.65, -0.6);
     post.castShadow = true;
     hoop.add(post);
 
-    const arm = new THREE.Mesh(track(new THREE.BoxGeometry(0.22, 0.22, 1.45)), navyStanchionMat);
+    const arm = new THREE.Mesh(track(new THREE.BoxGeometry(0.22, 0.22, 1.45)), brushedSteelMat);
     arm.position.set(0, 3.15, 0.1);
     hoop.add(arm);
 
@@ -353,17 +358,13 @@ export function buildUdaanRealm(): UdaanRealmHandle {
     bbGroup.add(hoop);
   }
 
-  // Team benches + Court Floodlight Poles
   for (const bz of [-5.2, 5.2]) {
-    const bench = new THREE.Mesh(track(new THREE.BoxGeometry(0.65, 0.48, 4.8)), navyStanchionMat);
+    const bench = new THREE.Mesh(track(new THREE.BoxGeometry(0.65, 0.48, 4.8)), brushedSteelMat);
     bench.position.set(9.8, 0.32, bz);
     bbGroup.add(bench);
   }
-  const bbEdgeMat = track(
-    new THREE.MeshStandardMaterial({ color: '#f4c44e', emissive: '#f4c44e', emissiveIntensity: 1.4 })
-  );
   for (const ex of [-9.5, 9.5]) {
-    const strip = new THREE.Mesh(track(new THREE.BoxGeometry(0.14, 0.08, 30.5)), bbEdgeMat);
+    const strip = new THREE.Mesh(track(new THREE.BoxGeometry(0.14, 0.08, 30.5)), amberStripMat);
     strip.position.set(ex, 0.12, 0);
     bbGroup.add(strip);
   }
@@ -371,17 +372,17 @@ export function buildUdaanRealm(): UdaanRealmHandle {
   plazaLight.position.set(0, 14, 0);
   bbGroup.add(plazaLight);
 
-  // 2D. Adjacent Floodlit Championship Volleyball Court (x = +64, z = -240)
-  const vbUdaan = new THREE.Group();
-  vbUdaan.position.set(64, pitchY, -240);
-  group.add(vbUdaan);
+  // Adjacent Floodlit Volleyball Court
+  const vbArena = new THREE.Group();
+  vbArena.position.set(64, pitchY, -240);
+  group.add(vbArena);
 
-  const vbPadU = new THREE.Mesh(track(new THREE.BoxGeometry(15.5, 0.24, 24.5)), concreteMat);
-  vbPadU.position.y = -0.04;
-  vbPadU.receiveShadow = true;
-  vbUdaan.add(vbPadU);
+  const vbPad = new THREE.Mesh(track(new THREE.BoxGeometry(15.5, 0.24, 24.5)), concreteMat);
+  vbPad.position.y = -0.04;
+  vbPad.receiveShadow = true;
+  vbArena.add(vbPad);
 
-  const vbMatU = track(
+  const vbMat = track(
     new THREE.MeshStandardMaterial({
       map: vbSynthPbr.map,
       bumpMap: vbSynthPbr.bumpMap,
@@ -390,32 +391,29 @@ export function buildUdaanRealm(): UdaanRealmHandle {
       roughness: 0.58,
     })
   );
-  const vbFloorU = new THREE.Mesh(track(new THREE.PlaneGeometry(13.5, 22.0)), vbMatU);
-  vbFloorU.rotation.x = -Math.PI / 2;
-  vbFloorU.position.y = 0.09;
-  vbFloorU.receiveShadow = true;
-  vbUdaan.add(vbFloorU);
+  const vbFloor = new THREE.Mesh(track(new THREE.PlaneGeometry(13.5, 22.0)), vbMat);
+  vbFloor.rotation.x = -Math.PI / 2;
+  vbFloor.position.y = 0.09;
+  vbFloor.receiveShadow = true;
+  vbArena.add(vbFloor);
 
-  const vbEdgeMat = track(
-    new THREE.MeshStandardMaterial({ color: '#38bdf8', emissive: '#22d3ee', emissiveIntensity: 1.5 })
-  );
   for (const ex of [-7.5, 7.5]) {
-    const strip = new THREE.Mesh(track(new THREE.BoxGeometry(0.12, 0.08, 22.4)), vbEdgeMat);
+    const strip = new THREE.Mesh(track(new THREE.BoxGeometry(0.12, 0.08, 22.4)), cyanStripMat);
     strip.position.set(ex, 0.12, 0);
-    vbUdaan.add(strip);
+    vbArena.add(strip);
   }
 
   for (const sx of [-5.2, 5.2]) {
     const post = new THREE.Mesh(track(new THREE.CylinderGeometry(0.07, 0.07, 2.55, 10)), whiteTrussMat);
     post.position.set(sx, 1.32, 0);
-    vbUdaan.add(post);
+    vbArena.add(post);
 
     const ant = new THREE.Mesh(track(new THREE.CylinderGeometry(0.025, 0.025, 1.8, 6)), rimMat);
     ant.position.set(sx * 0.9, 2.35, 0);
-    vbUdaan.add(ant);
+    vbArena.add(ant);
   }
 
-  const vbNetU = new THREE.Mesh(
+  const vbNet = new THREE.Mesh(
     track(new THREE.PlaneGeometry(9.6, 1.05)),
     track(
       new THREE.MeshStandardMaterial({
@@ -427,18 +425,18 @@ export function buildUdaanRealm(): UdaanRealmHandle {
       })
     )
   );
-  vbNetU.position.set(0, 2.02, 0);
-  vbUdaan.add(vbNetU);
+  vbNet.position.set(0, 2.02, 0);
+  vbArena.add(vbNet);
 
-  const vbRef = new THREE.Mesh(track(new THREE.BoxGeometry(0.85, 1.9, 0.85)), navyStanchionMat);
+  const vbRef = new THREE.Mesh(track(new THREE.BoxGeometry(0.85, 1.9, 0.85)), brushedSteelMat);
   vbRef.position.set(-6.1, 1.0, 0.5);
-  vbUdaan.add(vbRef);
+  vbArena.add(vbRef);
 
   const vbLight = new THREE.PointLight('#bae6fd', 45, 42, 1.6);
   vbLight.position.set(0, 12, 0);
-  vbUdaan.add(vbLight);
+  vbArena.add(vbLight);
 
-  // 3. 360° Glowing Animated 3D LED Perimeter Boards
+  // 3. 360° Glowing Animated 3D MERIDIAN LED Perimeter Ribbon
   const ledMat = track(
     new THREE.MeshStandardMaterial({
       map: ledRibbon.texture,
@@ -450,7 +448,6 @@ export function buildUdaanRealm(): UdaanRealmHandle {
     })
   );
 
-  // Build full continuous LED perimeter boards (tunnel gap preserved!)
   const ledSides: Array<{ w: number; x: number; z: number; ry: number }> = [
     { w: 62, x: -26.5, z: centerZ, ry: Math.PI / 2 },
     { w: 62, x: 26.5, z: centerZ, ry: -Math.PI / 2 },
@@ -465,9 +462,8 @@ export function buildUdaanRealm(): UdaanRealmHandle {
     group.add(board);
   }
 
-  // 4. Multi-Tiered Sweeping Stadium Seating Bowl + Cantilevered White-Steel Roof Trusses
+  // 4. Multi-Tiered Stadium Seating (Deep Slate Navy, Muted Terracotta, Brushed Steel)
   const wedgeGeom = track(new THREE.BoxGeometry(5.6, 1.4, 3.6));
-  const roofCurveMat = whiteTrussMat;
   const segments = 42;
 
   for (let i = 0; i < segments; i++) {
@@ -477,7 +473,6 @@ export function buildUdaanRealm(): UdaanRealmHandle {
     const px = Math.cos(ang) * rxBase;
     const pz = centerZ + Math.sin(ang) * rzBase;
 
-    // Leave clean opening at South Players' Tunnel exit
     const isTunnelMouth = pz > centerZ + 28 && Math.abs(px) < 5.6;
     if (isTunnelMouth) continue;
 
@@ -490,7 +485,9 @@ export function buildUdaanRealm(): UdaanRealmHandle {
       const sz = centerZ + Math.sin(ang) * (rzBase + rOffset);
       const sy = pitchY + 1.4 + tier * 2.25;
 
-      const step = new THREE.Mesh(wedgeGeom, tier % 2 === 0 ? seatMatA : (tier === 3 ? seatMatB : concreteMat));
+      const tierMat =
+        tier === 3 ? seatTerracotta : tier % 2 === 0 ? seatSlateNavy : brushedSteelMat;
+      const step = new THREE.Mesh(wedgeGeom, tierMat);
       step.position.set(sx, sy, sz);
       step.lookAt(0, sy, centerZ);
       step.castShadow = true;
@@ -498,7 +495,6 @@ export function buildUdaanRealm(): UdaanRealmHandle {
       group.add(step);
     }
 
-    // Exterior concrete stadium facade columns every 2nd wedge
     if (i % 2 === 0) {
       const outerX = dirX * (rxBase + 16.5);
       const outerZ = centerZ + dirZ * (rzBase + 16.5);
@@ -507,26 +503,24 @@ export function buildUdaanRealm(): UdaanRealmHandle {
       col.castShadow = true;
       group.add(col);
 
-      // Sweeping cantilevered steel roof truss curving up and inward over the stands
       const trussCurve = new THREE.CatmullRomCurve3([
         new THREE.Vector3(outerX, pitchY + 17.5, outerZ),
         new THREE.Vector3(dirX * (rxBase + 12.5), pitchY + 23.2, centerZ + dirZ * (rzBase + 12.5)),
         new THREE.Vector3(dirX * (rxBase + 1.5), pitchY + 24.4, centerZ + dirZ * (rzBase + 1.5)),
       ]);
-      const truss = new THREE.Mesh(track(new THREE.TubeGeometry(trussCurve, 12, 0.34, 8, false)), roofCurveMat);
+      const truss = new THREE.Mesh(track(new THREE.TubeGeometry(trussCurve, 12, 0.34, 8, false)), whiteTrussMat);
       truss.castShadow = true;
       group.add(truss);
     }
   }
 
-  // Stadium Roof Tension Halo Ring (leaves huge sky oculus for VIJAY ascent!)
   const roofRing = new THREE.Mesh(track(new THREE.TorusGeometry(31.5, 0.52, 10, 64)), whiteTrussMat);
   roofRing.rotation.x = Math.PI / 2;
   roofRing.scale.set(0.95, 1.15, 1);
   roofRing.position.set(0, pitchY + 24.2, centerZ);
   group.add(roofRing);
 
-  // 5. Four Towering Steel Floodlight Masts + Custom GLSL Volumetric Light Cones
+  // 5. Floodlight Masts + Volumetric Cones
   const coneGeom = track(new THREE.ConeGeometry(16, 44, 28, 1, true));
   coneGeom.translate(0, -22, 0);
   coneGeom.rotateX(Math.PI / 2);
@@ -548,7 +542,7 @@ export function buildUdaanRealm(): UdaanRealmHandle {
   ];
 
   for (const [tx, tz] of towerPositions) {
-    const mast = new THREE.Mesh(track(new THREE.CylinderGeometry(0.45, 0.85, 32, 10)), darkSteelMat);
+    const mast = new THREE.Mesh(track(new THREE.CylinderGeometry(0.45, 0.85, 32, 10)), brushedSteelMat);
     mast.position.set(tx, pitchY + 16, tz);
     mast.castShadow = true;
     group.add(mast);
@@ -563,13 +557,12 @@ export function buildUdaanRealm(): UdaanRealmHandle {
     beam.lookAt(0, pitchY + 0.5, centerZ);
     group.add(beam);
 
-    // Real PointLight illuminating twilight turf
     const floodLight = new THREE.PointLight('#d9ebff', 140, 85, 1.5);
     floodLight.position.set(tx * 0.72, pitchY + 25, centerZ + (tz - centerZ) * 0.72);
     group.add(floodLight);
   }
 
-  // 6. Crowd Camera-Flash Sparkles across the Twilight Stands
+  // 6. Crowd Camera-Flash Sparkles
   const flashCount = 240;
   const flashPos = new Float32Array(flashCount * 3);
   const flashPhase = new Float32Array(flashCount);
@@ -614,18 +607,17 @@ export function buildUdaanRealm(): UdaanRealmHandle {
       blending: THREE.AdditiveBlending,
     })
   );
-  const crowdFlashes = new THREE.Points(flashGeom, flashMat);
-  group.add(crowdFlashes);
+  group.add(new THREE.Points(flashGeom, flashMat));
 
-  // 7. Two Illuminated Broadcast Camera Drones hovering inside upper stadium rim
+  // 7. Broadcast Camera Drones
   const drones: THREE.Group[] = [];
   for (let d = 0; d < 2; d++) {
     const drone = new THREE.Group();
-    const body = new THREE.Mesh(track(new THREE.SphereGeometry(0.45, 12, 12)), darkSteelMat);
+    const body = new THREE.Mesh(track(new THREE.SphereGeometry(0.45, 12, 12)), brushedSteelMat);
     drone.add(body);
     const ring = new THREE.Mesh(
       track(new THREE.TorusGeometry(0.75, 0.06, 8, 24)),
-      d === 0 ? cyanStripMat : stripMat
+      d === 0 ? cyanStripMat : amberStripMat
     );
     ring.rotation.x = Math.PI / 2;
     drone.add(ring);
@@ -643,7 +635,11 @@ export function buildUdaanRealm(): UdaanRealmHandle {
 
     drones.forEach((drone, i) => {
       const a = elapsed * 0.35 + i * Math.PI;
-      drone.position.set(Math.cos(a) * 19, pitchY + 19.5 + Math.sin(elapsed * 1.4 + i) * 0.8, centerZ + Math.sin(a) * 23);
+      drone.position.set(
+        Math.cos(a) * 19,
+        pitchY + 19.5 + Math.sin(elapsed * 1.4 + i) * 0.8,
+        centerZ + Math.sin(a) * 23
+      );
       drone.lookAt(0, pitchY + 1, centerZ);
     });
   };

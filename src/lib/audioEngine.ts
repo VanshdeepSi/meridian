@@ -1,8 +1,8 @@
-import { RealmId } from '../data/urjaData';
+import { RealmId } from '../data/meridianData';
 
 /**
  * Zero-dependency Web Audio API procedural soundscape + tactile UI clicks.
- * Muted by default until the user toggles [ SOUND ] in the HUD.
+ * Muted by default until the user toggles audio in the top HUD.
  */
 class AudioEngine {
   private ctx: AudioContext | null = null;
@@ -13,7 +13,7 @@ class AudioEngine {
   private droneOsc1: OscillatorNode | null = null;
   private droneOsc2: OscillatorNode | null = null;
   private enabled = false;
-  private currentRealm: RealmId = 'aadi';
+  private currentRealm: RealmId = 'origins';
 
   public isEnabled(): boolean {
     return this.enabled;
@@ -39,7 +39,9 @@ class AudioEngine {
   }
 
   private init(): void {
-    const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    const AudioCtx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
     if (!AudioCtx) return;
 
     this.ctx = new AudioCtx();
@@ -47,7 +49,6 @@ class AudioEngine {
     this.masterGain.gain.value = 0;
     this.masterGain.connect(this.ctx.destination);
 
-    // Filtered pink-ish wind noise generator
     const bufferSize = this.ctx.sampleRate * 3;
     const noiseBuffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
     const data = noiseBuffer.getChannelData(0);
@@ -79,18 +80,17 @@ class AudioEngine {
     this.noiseGain.connect(this.masterGain);
     noiseSource.start();
 
-    // Harmonic ambient pad
     this.padGain = this.ctx.createGain();
     this.padGain.gain.value = 0.09;
     this.padGain.connect(this.masterGain);
 
     this.droneOsc1 = this.ctx.createOscillator();
     this.droneOsc1.type = 'sine';
-    this.droneOsc1.frequency.value = 110; // A2
+    this.droneOsc1.frequency.value = 110;
 
     this.droneOsc2 = this.ctx.createOscillator();
     this.droneOsc2.type = 'triangle';
-    this.droneOsc2.frequency.value = 164.81; // E3
+    this.droneOsc2.frequency.value = 164.81;
 
     const padFilter = this.ctx.createBiquadFilter();
     padFilter.type = 'lowpass';
@@ -111,10 +111,10 @@ class AudioEngine {
 
     const now = this.ctx.currentTime;
     const profiles: Record<RealmId, { f1: number; f2: number; windHz: number; padVol: number }> = {
-      aadi: { f1: 110, f2: 164.81, windHz: 320, padVol: 0.08 },
-      virasat: { f1: 130.81, f2: 196.0, windHz: 480, padVol: 0.09 },
-      udaan: { f1: 98.0, f2: 146.83, windHz: 210, padVol: 0.13 },
-      vijay: { f1: 146.83, f2: 220.0, windHz: 620, padVol: 0.11 },
+      origins: { f1: 110, f2: 164.81, windHz: 320, padVol: 0.08 },
+      grounds: { f1: 130.81, f2: 196.0, windHz: 480, padVol: 0.09 },
+      arena: { f1: 98.0, f2: 146.83, windHz: 210, padVol: 0.13 },
+      horizon: { f1: 146.83, f2: 220.0, windHz: 620, padVol: 0.11 },
     };
     const p = profiles[realm];
     this.droneOsc1.frequency.setTargetAtTime(p.f1, now, 1.2);
